@@ -395,8 +395,8 @@
   </div>
 
   <div class="simrow">
-    <label class="switch"><input type="checkbox" id="simOn">에뮬레이터</label>
-    <select id="simSc"><option value="mine">내 차 (P2432)</option><option value="normal">정상 차량</option><option value="leak">진공 누설</option></select>
+    <label class="switch"><input type="checkbox" id="simOn">가상 차량 테스트</label>
+    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
   </div>
 
   <div class="sec-title">진단 기능</div>
@@ -686,10 +686,10 @@ const KNOWN = [ // [서비스, 수신, 송신]
 // 실제 ELM327과 같은 방식(명령 → 16진수 응답)으로 대답하는 가상 어댑터.
 // 차 없이 화면·해석·진단 로직을 개발하고 시험할 때 쓴다.
 const SIM_SCENARIOS = {
-  mine:   { name: '내 차 (P2432 · 감속 시 부조)', conf: ['P2432'], pend: ['P2432'], perm: ['P0106', 'P2432'],
+  mine:   { name: '센서 고장 (P2432 · 감속 시 부조)', conf: ['P2432'], pend: ['P2432'], perm: ['P0106', 'P2432'],
             incomplete: ['fuel', 'cat', 'air', 'o2'], idleStft: 0, ltft: 2.3, decelGlitch: true },
   normal: { name: '정상 차량', conf: [], pend: [], perm: [], incomplete: [], idleStft: 0, ltft: 0.8 },
-  leak:   { name: '진공 누설 (희박)', conf: ['P0171'], pend: ['P0171'], perm: ['P0171'],
+  leak:   { name: '진공 누설 (P0171 · 희박)', conf: ['P0171'], pend: ['P0171'], perm: ['P0171'],
             incomplete: ['cat', 'o2'], idleStft: 14, ltft: 12.5, idleMap: 38 },
 };
 // 가상 차량이 지원하는 PID (파사트 2.5 MPI 비슷하게: MAF 없음, MAP 방식)
@@ -698,7 +698,7 @@ const SIM_SUP = ['01', '03', '04', '05', '06', '07', '0B', '0C', '0D', '0E', '0F
 class SimElm {
   constructor(key) {
     this.sc = SIM_SCENARIOS[key] || SIM_SCENARIOS.mine;
-    this.device = { name: '에뮬레이터 · ' + this.sc.name };
+    this.device = { name: '가상 차량 · ' + this.sc.name };
     this.t0 = Date.now(); this.clearedAt = null;
     this.conf = [...this.sc.conf]; this.pend = [...this.sc.pend]; this.perm = [...this.sc.perm];
     this.incomplete = new Set(this.sc.incomplete);
@@ -1124,8 +1124,8 @@ $('btnConnect').onclick = async () => {
     $('connName').textContent = elm.device.name || 'ELM327';
     $('connSub').textContent = `ELM327 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''}`;
     setBat(volt);
-    toast(elm instanceof SimElm ? '에뮬레이터에 연결했습니다 (가상 차량)' : '어댑터가 연결되었습니다');
-    if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '에뮬레이터'; }
+    toast(elm instanceof SimElm ? '가상 차량에 연결했습니다 (테스트용)' : '어댑터가 연결되었습니다');
+    if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '가상 차량'; }
   } catch (e) {
     log('연결 실패: ' + e.message);
     setConnected(false);
