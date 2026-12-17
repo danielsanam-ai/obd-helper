@@ -267,8 +267,7 @@
 <!-- 대시보드 -->
 <div class="page" data-page="dash">
   <div class="dhead">
-    <div class="st" id="dState">어댑터를 연결한 뒤 [시작]을 누르세요</div>
-    <button class="btn primary" id="dStart" disabled><svg><use href="#i-speed"/></svg><span>시작</span></button>
+    <div class="st" id="dState">어댑터를 연결하면 자동으로 표시됩니다</div>
   </div>
   <div class="dwarn" id="dWarn"><svg><use href="#i-alert"/></svg><span id="dWarnTxt"></span></div>
 
@@ -693,9 +692,9 @@ function setConnected(on) {
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
-  for (const id of ['dStart', 'dRec', 'dMark']) $(id).disabled = !on;
+  for (const id of ['dRec', 'dMark']) $(id).disabled = !on;
   if (!on && Dash.on) dashStop();
-  if (on) $('dState').textContent = '[시작]을 누르면 계기판이 움직입니다';
+  if (on) dashStart();
 }
 
 $('btnConnect').onclick = async () => {
@@ -1114,7 +1113,7 @@ function dashFeed(o) {
   }
   Dash.hist.push({ t, ...o });
   while (Dash.hist.length && t - Dash.hist[0].t > DASH_WIN + 2) Dash.hist.shift();
-  if (!Dash.on || !$('dStart').offsetParent) return; // 다른 탭이면 그리기 생략
+  if (!Dash.on || !dashVisible()) return; // 다른 탭이면 그리기 생략
   $('vSpeed').textContent = o.speed === '' ? '-' : o.speed;
   $('vRpm').textContent = o.rpm === '' ? '-' : o.rpm;
   drawDial('dialSpeed', o.speed, 200, { steps: 10, major: 2, label: v => v });
@@ -1161,8 +1160,10 @@ async function readFrame() {
 async function readVolt() {
   try { const d = OBD.pid(await elm.send('0142', 1500), '42'); if (d && d.length >= 2) { Dash.lastVolt = (d[0] * 256 + d[1]) / 1000; setBat(Dash.lastVolt); } } catch (e) {}
 }
+const dashVisible = () => document.querySelector('.page[data-page="dash"]').classList.contains('on') && document.visibilityState === 'visible';
 async function dashLoop() {
   while (Dash.on && !recording && elm) {
+    if (!dashVisible()) { await sleep(500); continue; } // 대시보드를 볼 때만 읽는다
     if (Dash.frame++ % 10 === 0) await readVolt();
     dashFeed(await readFrame());
   }
@@ -1171,27 +1172,23 @@ async function dashLoop() {
   if (Dash.on && elm && !recording) dashLoop();
 }
 async function dashStart() {
-  if (Dash.on) return dashStop();
+  if (Dash.on) return;
   Dash.on = true; Dash.hist = []; Dash.marks = []; Dash.trip = { start: Date.now(), dist: 0, last: null };
-  $('dStart').querySelector('span').textContent = '정지'; $('dStart').classList.remove('primary');
   $('dState').innerHTML = '<b>실시간 표시 중</b> · 화면이 꺼지지 않습니다';
   try { Dash.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
   dashLoop();
 }
 function dashStop() {
   Dash.on = false;
-  $('dStart').querySelector('span').textContent = '시작'; $('dStart').classList.add('primary');
-  $('dState').textContent = '정지됨 — [시작]을 누르면 다시 표시합니다';
+  $('dState').textContent = '어댑터를 연결하면 자동으로 표시됩니다';
   $('dWarn').classList.remove('on');
   Dash.lock?.release?.(); Dash.lock = null;
 }
 document.addEventListener('visibilitychange', async () => {
   if (Dash.on && document.visibilityState === 'visible') { try { Dash.lock = await navigator.wakeLock?.request('screen'); } catch (e) {} }
 });
-$('dStart').onclick = dashStart;
 $('dRec').onclick = () => $('btnRec').onclick();
 $('dMark').onclick = () => {
-  if (!Dash.on) dashStart();
   if (!recording) { startRecording(); toast('주행 기록을 시작하고 증상을 표시했습니다', 2600); }
   else toast('증상을 표시했습니다');
   const dr = session?.drive;
