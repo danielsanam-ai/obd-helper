@@ -377,6 +377,12 @@
   .symcard summary { list-style:none; cursor:pointer; } .symcard summary::-webkit-details-marker { display:none; }
   .sq { margin-bottom:12px; } .sqq { font-size:14px; font-weight:600; margin-bottom:7px; }
   .sq .chips2 button { padding:7px 12px; font-size:13px; }
+  .topmark { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; padding:11px; border:0; border-radius:12px; background:var(--warn); color:#111; font-size:15px; font-weight:800; }
+  .topmark[hidden] { display:none; }
+  .topmark svg { font-size:18px; }
+  .topmark.rec { background:linear-gradient(90deg,#f59e0b,#fbbf24); }
+  .topmark .rd { width:9px; height:9px; border-radius:50%; background:#dc2626; animation:pulse 1s infinite; }
+  .topmark:active { transform:scale(.98); }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -437,6 +443,7 @@
     <div class="chip" id="chipMil"><svg><use href="#i-engine"/></svg><b id="milTxt">경고등 -</b></div>
     <div class="chip" id="chipBat"><svg><use href="#i-battery"/></svg><b id="batTxt">- V</b></div>
   </div>
+  <button class="topmark" id="topMark" hidden><svg><use href="#i-flag"/></svg><span id="topMarkTxt">지금 증상 있음</span></button>
 </div>
 
 <!-- 홈 -->
@@ -1261,6 +1268,7 @@ function setConnected(on) {
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
   for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan', 'tileLive', 'accGo']) $(id).disabled = !on;
+  $('topMark').hidden = !on; if (typeof renderTopMark === 'function') renderTopMark();
   if (!on && typeof Acc !== 'undefined') Acc.state = null;
   if (!on && Dash.on) dashStop();
   if (on) dashStart();
@@ -1533,6 +1541,7 @@ function setRecUi(on) {
   $('recProxy').classList.toggle('primary', !on);
   $('recBox').hidden = !on; $('recEmpty').hidden = on;
   $('dRec').classList.toggle('on', on); $('dRec').querySelector('span').textContent = on ? '기록 중지' : '기록 시작';
+  if (typeof renderTopMark === 'function') setTimeout(renderTopMark);
 }
 const MAX_ROWS = 20000; // 약 5~6시간 분량
 let recording = false;
@@ -1550,14 +1559,7 @@ async function startRecording() {
   setRecUi(true);
   $('recNow').innerHTML = '<div class="gauges">' + REC_PIDS.map(p => `<div class="g"><div class="n">${icon(REC_IC[p[1]])}${p[2]}</div><div class="v" id="rec_${p[1]}">-</div></div>`).join('') + '</div>' +
     `<button class="btn" id="btnMark">${icon('flag')}지금 증상 있음 (표시)</button>`;
-  $('btnMark').onclick = () => {
-    if (!session?.drive) return;
-    session.drive.marks.push(session.drive.rows.length);
-    log(`증상 표시: ${session.drive.rows.length}번째 기록`);
-    toast(`증상을 표시했습니다 (${session.drive.marks.length}회)`);
-    Dash.marks.push(performance.now() / 1000);
-    navigator.vibrate?.(80);
-  };
+  $('btnMark').onclick = () => { markSymptom(); };
   log('주행 기록을 시작했습니다.');
   const t0 = Date.now();
   let lastSave = Date.now();
@@ -1939,14 +1941,25 @@ document.addEventListener('visibilitychange', async () => {
   if (Dash.on && document.visibilityState === 'visible') { try { Dash.lock = await navigator.wakeLock?.request('screen'); } catch (e) {} }
 });
 $('dRec').onclick = () => $('btnRec').onclick();
-$('dMark').onclick = () => {
-  if (!recording) { startRecording(); toast('주행 기록을 시작하고 증상을 표시했습니다', 2600); }
-  else toast('증상을 표시했습니다');
+// 증상 표시: 어느 화면에서든 같은 동작 (기록 중이 아니면 주행 기록을 자동으로 시작)
+function markSymptom() {
+  if (!elm || $('dRec').disabled) { toast('먼저 어댑터를 연결하세요'); return; }
+  const started = !recording;
+  if (started) startRecording();
   const dr = session?.drive;
   if (dr) { dr.marks.push(Math.max(1, dr.rows.length)); log(`증상 표시: ${dr.rows.length}번째 기록`); }
   Dash.marks.push(performance.now() / 1000);
-  navigator.vibrate?.(80);
-};
+  navigator.vibrate?.([60, 40, 60]);
+  toast(started ? '주행 기록을 시작하고 증상을 표시했습니다' : `증상을 표시했습니다 (${dr?.marks.length || 1}회)`, 2200);
+  renderTopMark();
+}
+function renderTopMark() {
+  const n = recording ? session?.drive?.marks.length || 0 : 0;
+  $('topMark').classList.toggle('rec', recording);
+  $('topMarkTxt').innerHTML = recording ? `<span class="rd" style="display:inline-block;margin-right:4px"></span>지금 증상 있음 · ${n}회 표시` : '지금 증상 있음';
+}
+$('dMark').onclick = markSymptom;
+$('topMark').onclick = markSymptom;
 
 function go(p) {
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.dataset.page === p));
