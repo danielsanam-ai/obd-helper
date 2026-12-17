@@ -2299,7 +2299,13 @@ $('regNext').onclick = () => {
   regShow(regStep + 1);
 };
 $('regBack').onclick = () => regShow(regStep - 1);
-$('regSkip').onclick = () => regShow(regStep + 1);
+$('regSkip').onclick = () => {
+  if (regStep === REG_STEPS - 1) { // 최근 정비를 건너뛰어도 차량 정보는 저장
+    for (const id of ['rOilDate', 'rOilKm', 'rPlugDate', 'rPlugKm', 'rAtfDate', 'rAtfKm']) $(id).value = '';
+    regFinish();
+  }
+  regShow(regStep + 1);
+};
 $('regClose').onclick = () => { if (regStep === REG_STEPS || confirm('등록을 그만둘까요? 입력한 내용은 저장되지 않습니다.')) closeReg(); };
 // 등록 전이면 홈에 안내 카드
 function renderRegBar() {
