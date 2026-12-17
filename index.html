@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>OBD 진단 도우미</title>
+<style>
+  :root {
+    --bg:#0b0d12; --card:#151922; --card2:#1c212c; --line:rgba(255,255,255,.07);
+    --text:#eef0f4; --muted:#8b93a3; --accent:#3b82f6; --accent2:#60a5fa;
+    --warn:#f59e0b; --bad:#ef4444; --ok:#22c55e; --info:#38bdf8;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif; background:var(--bg); color:var(--text); padding-bottom:84px; }
+  svg { width:1em; height:1em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* 상단 */
+  .top { position:sticky; top:0; z-index:5; background:rgba(11,13,18,.92); backdrop-filter:blur(10px); padding:12px 16px 10px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand .logo { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:linear-gradient(135deg,#2563eb,#38bdf8); font-size:20px; color:#fff; }
+  .brand h1 { font-size:17px; margin:0; font-weight:700; }
+  .brand small { display:block; font-size:12px; color:var(--muted); font-weight:400; }
+  .chips { display:flex; gap:6px; margin-top:10px; }
+  .chip { flex:1; display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:10px; background:var(--card); font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; }
+  .chip svg { font-size:15px; }
+  .chip b { color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .chip.ok svg { color:var(--ok); } .chip.bad svg { color:var(--bad); } .chip.warn svg { color:var(--warn); }
+  .chip.bad b { color:var(--bad); }
+
+  .page { display:none; padding:14px 16px 0; }
+  .page.on { display:block; animation:fade .2s ease; }
+  @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+  /* 연결 카드 */
+  .conn { display:flex; align-items:center; gap:12px; padding:14px; border-radius:16px; background:var(--card); }
+  .conn .bt { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-size:22px; background:rgba(239,68,68,.14); color:var(--bad); }
+  .conn.on .bt { background:rgba(34,197,94,.14); color:var(--ok); }
+  .conn .info { flex:1; min-width:0; }
+  .conn .info b { display:block; font-size:15px; }
+  .conn .info span { font-size:12.5px; color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:11px 16px; font-size:14.5px; font-weight:600; border:0; border-radius:12px; background:var(--card2); color:var(--text); }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn svg { font-size:17px; }
+  .btn:disabled, .tile:disabled { opacity:.38; }
+  .btn:active, .tile:active { transform:scale(.97); }
+
+  /* 기능 타일 */
+  .sec-title { font-size:13px; color:var(--muted); margin:18px 2px 8px; font-weight:600; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:7px; padding:16px 6px 13px; border:0; border-radius:16px; background:var(--card); color:var(--text); font-size:13.5px; font-weight:600; transition:transform .1s; }
+  .tile .ic { width:44px; height:44px; border-radius:13px; display:grid; place-items:center; font-size:22px; }
+  .tile .desc { font-size:11px; color:var(--muted); font-weight:400; }
+  .tile.dtc .ic { background:rgba(239,68,68,.15); color:#f87171; }
+  .tile.live .ic { background:rgba(59,130,246,.15); color:var(--accent2); }
+  .tile.mon .ic { background:rgba(34,197,94,.15); color:#4ade80; }
+  .tile.rec .ic { background:rgba(244,63,94,.15); color:#fb7185; }
+  .tile.clr .ic { background:rgba(245,158,11,.15); color:#fbbf24; }
+  .tile.exp .ic { background:rgba(167,139,250,.15); color:#c4b5fd; }
+  .tile.recording { background:#3a1219; }
+  .tile.recording .ic { animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.4; } }
+  .tile[data-busy] .ic { animation:pulse .8s infinite; }
+
+  /* 카드 */
+  .card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .card h2 { display:flex; align-items:center; gap:8px; font-size:15px; margin:0 0 10px; }
+  .card h2 svg { font-size:18px; color:var(--accent2); }
+  .card h2 .act { margin-left:auto; }
+  .card h2 .act .btn { padding:7px 11px; font-size:12.5px; }
+  .empty { text-align:center; color:var(--muted); font-size:13.5px; padding:22px 8px; line-height:1.6; }
+  .empty svg { font-size:30px; display:block; margin:0 auto 8px; opacity:.6; }
+  .hint { font-size:13px; color:var(--muted); line-height:1.55; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; font-size:14.5px; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+
+  /* 고장코드 */
+  .mil { display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:12px; margin-bottom:10px; font-size:14px; background:rgba(34,197,94,.1); color:#86efac; }
+  .mil.on { background:rgba(239,68,68,.12); color:#fca5a5; }
+  .mil svg { font-size:22px; }
+  .grp { font-size:12.5px; color:var(--muted); margin:12px 0 6px; display:flex; align-items:center; gap:6px; }
+  .grp .dot { width:8px; height:8px; border-radius:50%; }
+  .code { display:flex; gap:12px; align-items:center; padding:11px 12px; border-radius:12px; background:var(--card2); margin-bottom:6px; border-left:4px solid var(--bad); }
+  .code.p { border-color:var(--warn); } .code.q { border-color:var(--info); }
+  .code b { font-size:16px; font-family:ui-monospace,monospace; min-width:62px; }
+  .code span { font-size:13px; color:var(--muted); line-height:1.4; }
+  .none { font-size:13px; color:var(--muted); padding:4px 2px 2px; }
+
+  /* 모니터 */
+  .ring { display:flex; align-items:center; gap:14px; margin-bottom:10px; }
+  .ring svg.r { width:74px; height:74px; transform:rotate(-90deg); }
+  .ring svg.r circle { stroke-width:8; fill:none; }
+  .ring .txt b { font-size:20px; display:block; }
+  .mrow { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px; }
+  .mrow:last-child { border-bottom:0; }
+  .mrow .st { margin-left:auto; font-size:13px; font-weight:600; }
+  .mrow svg { font-size:18px; }
+  .mrow.done svg, .mrow.done .st { color:var(--ok); }
+  .mrow.todo svg, .mrow.todo .st { color:var(--warn); }
+  .mrow.na { color:var(--muted); } .mrow.na svg { opacity:.5; }
+
+  /* 계기 카드 */
+  .gauges { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .g { background:var(--card2); border-radius:14px; padding:12px; }
+  .g .n { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .g .n svg { font-size:14px; }
+  .g .v { font-size:24px; font-weight:700; margin:6px 0 8px; font-variant-numeric:tabular-nums; }
+  .g .v small { font-size:12.5px; color:var(--muted); font-weight:500; margin-left:3px; }
+  .g .bar { position:relative; height:5px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .g .bar i { position:absolute; top:0; bottom:0; left:0; border-radius:3px; background:var(--accent); transition:all .3s; }
+  .g.warn .v { color:var(--warn); } .g.warn .bar i { background:var(--warn); }
+  .g.bad .v { color:var(--bad); } .g.bad .bar i { background:var(--bad); }
+  .g.na .v { font-size:14px; color:var(--muted); }
+
+  .switch { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .switch input { width:40px; height:22px; appearance:none; border-radius:11px; background:var(--card2); position:relative; margin:0; transition:.2s; }
+  .switch input::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.2s; }
+  .switch input:checked { background:var(--ok); } .switch input:checked::after { left:21px; }
+
+  /* 주행 기록 */
+  .recbar { display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:12px; background:rgba(239,68,68,.12); color:#fca5a5; font-size:13.5px; margin-bottom:10px; }
+  .recbar .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); animation:pulse 1s infinite; }
+  #btnMark { width:100%; margin-top:10px; padding:16px; font-size:16px; background:var(--warn); color:#111; }
+
+  /* 저장된 기록 */
+  .hitem { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .hitem:last-child { border-bottom:0; }
+  .hitem .hic { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--card2); color:var(--accent2); font-size:18px; flex:none; }
+  .hitem .body { flex:1; min-width:0; }
+  .hitem .t { font-size:14px; font-weight:600; }
+  .hitem .sub { color:var(--muted); font-size:12.5px; margin:3px 0 8px; line-height:1.45; }
+  .hitem .acts { display:flex; gap:6px; flex-wrap:wrap; }
+  .hitem button { display:inline-flex; align-items:center; gap:4px; padding:6px 10px; font-size:12.5px; border:0; border-radius:9px; background:var(--card2); color:var(--text); }
+  .hitem button svg { font-size:13px; }
+  .hitem button.del { color:#f87171; }
+  details summary { cursor:pointer; font-size:14px; font-weight:600; list-style:none; display:flex; align-items:center; gap:8px; }
+  details summary svg { color:var(--muted); }
+  #log { font-family:ui-monospace,monospace; font-size:11.5px; color:var(--muted); white-space:pre-wrap; max-height:260px; overflow:auto; margin-top:10px; }
+
+  /* 요약 */
+  .sum { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .sum .s { background:var(--card2); border-radius:12px; padding:11px 12px; }
+  .sum .s .k { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px; }
+  .sum .s .val { font-size:15px; font-weight:700; margin-top:5px; }
+
+  /* 하단 탭 */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:6; display:grid; grid-template-columns:repeat(4,1fr); background:rgba(17,20,27,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { display:flex; flex-direction:column; align-items:center; gap:3px; border:0; background:none; color:var(--muted); font-size:11px; padding:6px 0; }
+  nav button svg { font-size:22px; }
+  nav button.on { color:var(--accent2); }
+  .simrow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--card); }
+  .simrow select { background:var(--card2); color:var(--text); border:0; border-radius:9px; padding:7px 9px; font-size:13px; }
+  .simrow select:disabled { opacity:.4; }
+  .chip.sim { background:rgba(167,139,250,.16); } .chip.sim svg, .chip.sim b { color:#c4b5fd; }
+  .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86%; text-align:center; }
+  .toast.on { opacity:1; }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-engine" viewBox="0 0 24 24"><path d="M3 10v5M3 12.5h2M5 9h3l2-2h4v2h2l2 2h2v6h-2l-2 2H8l-3-3V9z"/><path d="M12 11.5v2.5M12 16v.01"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M3 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2 21h13M3 10h11M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></symbol>
+  <symbol id="i-throttle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 18.5l13-13"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 13l3-5"/><path d="M5 18a8 8 0 1 1 14 0"/></symbol>
+  <symbol id="i-load" viewBox="0 0 24 24"><path d="M4 20h16M7 16V10M12 16V6M17 16v-4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/></symbol>
+</svg>
+
+<div class="top">
+  <div class="brand">
+    <div class="logo"><svg><use href="#i-car"/></svg></div>
+    <h1>OBD 진단 도우미<small>ELM327 블루투스 진단</small></h1>
+  </div>
+  <div class="chips">
+    <div class="chip bad" id="chipConn"><svg><use href="#i-bt"/></svg><b id="st">연결 안 됨</b></div>
+    <div class="chip" id="chipMil"><svg><use href="#i-engine"/></svg><b id="milTxt">경고등 -</b></div>
+    <div class="chip" id="chipBat"><svg><use href="#i-battery"/></svg><b id="batTxt">- V</b></div>
+  </div>
+</div>
+
+<!-- 홈 -->
+<div class="page on" data-page="home">
+  <div class="conn" id="connCard">
+    <div class="bt"><svg><use href="#i-bt"/></svg></div>
+    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span></div>
+    <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
+  </div>
+
+  <div class="simrow">
+    <label class="switch"><input type="checkbox" id="simOn">에뮬레이터</label>
+    <select id="simSc"><option value="mine">내 차 (P2432)</option><option value="normal">정상 차량</option><option value="leak">진공 누설</option></select>
+  </div>
+
+  <div class="sec-title">진단 기능</div>
+  <div class="tiles">
+    <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#i-engine"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
+    <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#i-gauge"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
+    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>준비 상태<span class="desc">모니터 점검</span></button>
+    <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#i-rec"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
+    <button class="tile clr" id="btnClear" disabled><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
+    <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#i-share"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
+  </div>
+
+  <div class="sec-title">최근 진단 요약</div>
+  <div class="card" id="summary"><div class="empty"><svg><use href="#i-clock"/></svg>아직 진단 기록이 없습니다.<br>어댑터를 연결하고 고장코드를 읽어 보세요.</div></div>
+
+  <div class="card hint" id="unsupported" hidden>
+    이 브라우저는 웹 블루투스를 지원하지 않습니다. 안드로이드 폰의 <b>Chrome</b>으로 열어 주세요. (아이폰 Safari는 지원하지 않습니다.)
+  </div>
+</div>
+
+<!-- 진단 -->
+<div class="page" data-page="diag">
+  <div class="card">
+    <h2><svg><use href="#i-engine"/></svg>고장코드<span class="act"><button class="btn" data-proxy="btnDtc"><svg><use href="#i-refresh"/></svg>읽기</button></span></h2>
+    <div id="dtcBox" hidden><div id="dtc"></div></div>
+    <div class="empty" id="dtcEmpty"><svg><use href="#i-engine"/></svg>[읽기]를 누르면 확정·대기·영구 코드를<br>설명과 함께 보여 줍니다.</div>
+  </div>
+  <div class="card">
+    <h2><svg><use href="#i-check"/></svg>모니터 준비 상태<span class="act"><button class="btn" data-proxy="btnMon"><svg><use href="#i-refresh"/></svg>확인</button></span></h2>
+    <div id="monBox" hidden><div id="monSummary"></div><div id="mon"></div></div>
+    <div class="empty" id="monEmpty"><svg><use href="#i-check"/></svg>배출가스 자기진단이 끝났는지 확인합니다.<br>코드 삭제 뒤 수리 확인에 쓰세요.</div>
+  </div>
+</div>
+
+<!-- 실시간 -->
+<div class="page" data-page="live">
+  <div class="card">
+    <h2><svg><use href="#i-gauge"/></svg>실시간 값
+      <span class="act" style="display:flex;gap:8px;align-items:center">
+        <label class="switch"><input type="checkbox" id="autoLive">자동</label>
+        <button class="btn" data-proxy="btnLive"><svg><use href="#i-refresh"/></svg></button>
+      </span></h2>
+    <div id="liveBox" hidden><div class="gauges" id="live"></div></div>
+    <div class="empty" id="liveEmpty"><svg><use href="#i-gauge"/></svg>새로고침을 누르거나 [자동]을 켜면<br>센서 값을 계기판으로 보여 줍니다.</div>
+  </div>
+  <div class="card">
+    <h2><svg><use href="#i-rec"/></svg>주행 기록<span class="act"><button class="btn" data-proxy="btnRec" id="recProxy"><svg><use href="#i-rec"/></svg><span>시작</span></button></span></h2>
+    <div id="recBox" hidden>
+      <div class="recbar"><span class="dot"></span><span id="recStatus">기록 중</span></div>
+      <div id="recNow"></div>
+    </div>
+    <div class="empty" id="recEmpty"><svg><use href="#i-flag"/></svg>주행하면서 속도·RPM·MAP·연료 트림을 계속 기록합니다.<br>증상이 나오면 노란 버튼을 눌러 표시하세요.</div>
+  </div>
+</div>
+
+<!-- 기록 -->
+<div class="page" data-page="hist">
+  <div class="card">
+    <h2><svg><use href="#i-clock"/></svg>저장된 기록</h2>
+    <div id="hist" class="hint">저장된 기록이 없습니다.</div>
+  </div>
+  <div class="card">
+    <details>
+      <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
+      <div id="log"></div>
+    </details>
+  </div>
+</div>
+
+<nav>
+  <button data-go="home" class="on"><svg><use href="#i-home"/></svg>홈</button>
+  <button data-go="diag"><svg><use href="#i-engine"/></svg>진단</button>
+  <button data-go="live"><svg><use href="#i-gauge"/></svg>실시간</button>
+  <button data-go="hist"><svg><use href="#i-clock"/></svg>기록</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- 공통 ----------
+const $ = id => document.getElementById(id);
+const log = msg => {
+  const t = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+  $('log').textContent += `[${t}] ${msg}\n`;
+  $('log').scrollTop = $('log').scrollHeight;
+  if (/실패|없음: 응답/.test(msg)) toast(msg);
+};
+const toast = (msg, ms = 2200) => {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms);
+};
+const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+function setMil(on) {
+  $('chipMil').className = 'chip ' + (on ? 'bad' : 'ok');
+  $('milTxt').textContent = on ? '경고등 켜짐' : '경고등 꺼짐';
+}
+function setBat(v) {
+  const n = parseFloat(v); if (isNaN(n)) return;
+  $('batTxt').textContent = n.toFixed(1) + ' V';
+  $('chipBat').className = 'chip ' + (n < 12 || n > 15 ? 'warn' : 'ok');
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- ELM327 BLE ----------
+const KNOWN = [ // [서비스, 수신, 송신]
+  [0xfff0, 0xfff1, 0xfff2],
+  [0xffe0, 0xffe1, 0xffe1],
+  [0x18f0, 0x2af0, 0x2af1],
+];
+
+// ---------- 에뮬레이터 (가상 차량) ----------
+// 실제 ELM327과 같은 방식(명령 → 16진수 응답)으로 대답하는 가상 어댑터.
+// 차 없이 화면·해석·진단 로직을 개발하고 시험할 때 쓴다.
+const SIM_SCENARIOS = {
+  mine:   { name: '내 차 (P2432 · 감속 시 부조)', conf: ['P2432'], pend: ['P2432'], perm: ['P0106', 'P2432'],
+            incomplete: ['fuel', 'cat', 'air', 'o2'], idleStft: 0, ltft: 2.3, decelGlitch: true },
+  normal: { name: '정상 차량', conf: [], pend: [], perm: [], incomplete: [], idleStft: 0, ltft: 0.8 },
+  leak:   { name: '진공 누설 (희박)', conf: ['P0171'], pend: ['P0171'], perm: ['P0171'],
+            incomplete: ['cat', 'o2'], idleStft: 14, ltft: 12.5, idleMap: 38 },
+};
+class SimElm {
+  constructor(key) {
+    this.sc = SIM_SCENARIOS[key] || SIM_SCENARIOS.mine;
+    this.device = { name: '에뮬레이터 · ' + this.sc.name };
+    this.t0 = Date.now(); this.clearedAt = null;
+    this.conf = [...this.sc.conf]; this.pend = [...this.sc.pend]; this.perm = [...this.sc.perm];
+    this.incomplete = new Set(this.sc.incomplete);
+  }
+  async connect() { await sleep(400); }
+  disconnect() {}
+  // 70초 주기: 공회전 → 가속 → 정속 → 감속 → 정차
+  state() {
+    const sc = this.sc, el = (Date.now() - this.t0) / 1000, t = el % 70, rnd = a => (Math.random() * 2 - 1) * a;
+    let speed, tps, phase;
+    if (t < 12) { phase = 'idle'; speed = 0; tps = 12.9; }
+    else if (t < 27) { phase = 'accel'; speed = (t - 12) / 15 * 70; tps = 35; }
+    else if (t < 42) { phase = 'cruise'; speed = 70; tps = 22; }
+    else if (t < 60) { phase = 'decel'; speed = 70 * (1 - (t - 42) / 18); tps = 12.9; }
+    else { phase = 'idle'; speed = 0; tps = 12.9; }
+    const gear = Math.max(1, Math.min(6, Math.ceil(speed / 14)));
+    let rpm = speed < 1 ? 680 + rnd(15) : 900 + speed * (60 - gear * 7) + (phase === 'accel' ? 600 : 0);
+    let map = phase === 'idle' ? (sc.idleMap || 31) : phase === 'accel' ? 70 : phase === 'cruise' ? 45 : 24;
+    let stft = (phase === 'idle' ? sc.idleStft : sc.idleStft / 3) + rnd(1.5);
+    // 감속 중 증상 흉내: MAP이 튀고 연료 트림이 크게 흔들림
+    if (sc.decelGlitch && phase === 'decel' && t > 50 && t < 55) { map += 18 + rnd(6); stft += 12 + rnd(4); rpm -= 120 + rnd(80); }
+    const load = phase === 'idle' ? 25 : phase === 'accel' ? 62 : phase === 'cruise' ? 38 : 15;
+    return { speed, rpm: Math.max(600, rpm), map: map + rnd(1), tps: tps + rnd(.3), load: load + rnd(2), stft, ltft: sc.ltft,
+      ect: Math.min(87, 60 + el / 4), iat: 45, baro: 101, volt: 14.2 + rnd(.08) };
+  }
+  // 코드 삭제 뒤 고장이 그대로면 시간이 지나 다시 감지된다
+  tick() {
+    if (!this.clearedAt || !this.sc.conf.length) return;
+    const s = (Date.now() - this.clearedAt) / 1000;
+    if (s > 30 && !this.pend.length) this.pend = [...this.sc.pend];
+    if (s > 60 && !this.conf.length) this.conf = [...this.sc.conf];
+  }
+  async send(cmd) {
+    await sleep(30 + Math.random() * 40); // 실제 어댑터 응답 지연 흉내
+    this.tick();
+    cmd = cmd.replace(/\s/g, '').toUpperCase();
+    const h = (n, len = 2) => Math.max(0, Math.round(n)).toString(16).toUpperCase().padStart(len, '0');
+    const enc = c => { const v = ('PCBU'.indexOf(c[0]) << 14) | parseInt(c.slice(1), 16); return h(v, 4); };
+    const dtc = (m, list) => m + h(list.length) + list.map(enc).join('');
+    const AT = { ATZ: 'ELM327 v1.5', ATI: 'ELM327 v1.5', ATDPN: 'A6', ATDP: 'ISO 15765-4 (CAN 11/500)', ATRV: this.state().volt.toFixed(1) + 'V' };
+    if (cmd.startsWith('AT')) return AT[cmd] || 'OK';
+    if (cmd === '03') return dtc('43', this.conf);
+    if (cmd === '07') return dtc('47', this.pend);
+    if (cmd === '0A') return dtc('4A', this.perm);
+    if (cmd === '04') {
+      this.conf = []; this.pend = []; this.clearedAt = Date.now();
+      this.incomplete = new Set(['fuel', 'cat', 'evap', 'air', 'o2', 'heater', 'egr']);
+      return '44';
+    }
+    const s = this.state(), P = cmd.slice(2);
+    if (cmd === '0100') return '4100BE3FA813';
+    if (cmd === '0101') {
+      const inc = k => (this.incomplete.has(k) ? 1 : 0);
+      const A = (this.conf.length ? 0x80 : 0) | this.conf.length;
+      const B = 0x07 | (inc('fuel') << 5);                 // 실화·연료·구성요소 지원 (가솔린)
+      const C = 0b11101101;                                 // 촉매·EVAP·2차공기·O2·히터·EGR 지원
+      const D = inc('cat') | inc('evap') << 2 | inc('air') << 3 | inc('o2') << 5 | inc('heater') << 6 | inc('egr') << 7;
+      return '4101' + h(A) + h(B) + h(C) + h(D) + '\n' + '410100000000'; // 엔진 + 변속기 ECU
+    }
+    const pct = v => h(v * 255 / 100), trim = v => h(v * 128 / 100 + 128);
+    const map = {
+      '04': () => pct(s.load), '05': () => h(s.ect + 40), '06': () => trim(s.stft), '07': () => trim(s.ltft),
+      '0B': () => h(s.map), '0C': () => h(s.rpm * 4, 4), '0D': () => h(s.speed), '0F': () => h(s.iat + 40),
+      '11': () => pct(s.tps), '33': () => h(s.baro), '42': () => h(s.volt * 1000, 4),
+    };
+    if (cmd.startsWith('01') && map[P]) return '41' + P + map[P]();
+    return 'NO DATA';
+  }
+}
+
+class Elm327 {
+  constructor() { this.buf = ''; this.waiter = null; this.queue = Promise.resolve(); }
+
+  async connect() {
+    this.device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: KNOWN.map(k => k[0]),
+    });
+    this.device.addEventListener('gattserverdisconnected', () => {
+      setConnected(false);
+      log('어댑터 연결이 끊겼습니다.');
+    });
+    log(`연결 중: ${this.device.name || '이름 없음'}`);
+    const server = await this.device.gatt.connect();
+    for (const [s, n, w] of KNOWN) {
+      try {
+        const svc = await server.getPrimaryService(s);
+        this.rx = await svc.getCharacteristic(n);
+        this.tx = await svc.getCharacteristic(w);
+        log(`통신 채널: ${s.toString(16).toUpperCase()} (${n.toString(16).toUpperCase()}/${w.toString(16).toUpperCase()})`);
+        break;
+      } catch (e) { /* 다음 구성 시도 */ }
+    }
+    if (!this.rx) throw new Error('OBD 통신 채널을 찾지 못했습니다');
+    await this.rx.startNotifications();
+    this.rx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value));
+  }
+
+  onData(dv) {
+    this.buf += new TextDecoder('ascii').decode(dv);
+    const i = this.buf.indexOf('>');
+    if (i >= 0 && this.waiter) {
+      const resp = this.buf.slice(0, i);
+      this.buf = '';
+      const w = this.waiter; this.waiter = null; w(resp);
+    }
+  }
+
+  // 명령을 하나씩 순서대로 보낸다
+  send(cmd, timeout = 3000) {
+    const run = async () => {
+      this.buf = '';
+      const resp = new Promise((resolve, reject) => {
+        this.waiter = resolve;
+        setTimeout(() => { if (this.waiter === resolve) { this.waiter = null; reject(new Error('응답 없음: ' + cmd)); } }, timeout);
+      });
+      const data = new TextEncoder().encode(cmd + '\r');
+      if (this.tx.properties.writeWithoutResponse) await this.tx.writeValueWithoutResponse(data);
+      else await this.tx.writeValueWithResponse(data);
+      const raw = await resp;
+      return raw.replace(/\r/g, '\n').split('\n').map(s => s.trim())
+        .filter(s => s && s.toUpperCase() !== cmd.toUpperCase()).join('\n');
+    };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    return p;
+  }
+
+  disconnect() { if (this.device?.gatt.connected) this.device.gatt.disconnect(); }
+}
+
+// ---------- 응답 해석 ----------
+const OBD = {
+  isCan(dpn) {
+    let s = dpn.trim().toUpperCase();
+    if (s.length === 2 && s[0] === 'A') s = s.slice(1);
+    return '6789'.includes(s[0]);
+  },
+  // 멀티프레임 CAN 응답("014" + "0:" "1:" 줄)을 메시지 단위로 묶는다
+  messages(raw) {
+    const out = []; let multi = null;
+    for (let line of raw.split('\n')) {
+      line = line.replace(/\s/g, '').toUpperCase();
+      if (!line || line.startsWith('SEARCHING') || line === 'OK') continue;
+      if (/^[0-9A-F]{3}$/.test(line)) { if (multi !== null) out.push(multi); multi = ''; continue; }
+      const m = line.match(/^[0-9A-F]:(.*)$/);
+      if (m && multi !== null) multi += m[1];
+      else { if (multi !== null) out.push(multi); multi = null; out.push(line); }
+    }
+    if (multi !== null) out.push(multi);
+    return out.filter(s => /^[0-9A-F]+$/.test(s));
+  },
+  bytes(hex) { const r = []; for (let i = 0; i + 1 < hex.length; i += 2) r.push(parseInt(hex.substr(i, 2), 16)); return r; },
+  dtc(a, b) {
+    if (a === 0 && b === 0) return null;
+    return 'PCBU'[a >> 6] + ((a >> 4) & 3) + (a & 15).toString(16).toUpperCase() + b.toString(16).toUpperCase().padStart(2, '0');
+  },
+  dtcs(raw, mode, isCan) {
+    if (/NO DATA/i.test(raw)) return [];
+    const id = (parseInt(mode, 16) + 0x40).toString(16).toUpperCase();
+    const set = new Set();
+    for (const msg of this.messages(raw)) {
+      if (!msg.startsWith(id)) continue;
+      let d = this.bytes(msg.slice(2));
+      if (isCan) d = d.slice(1); // 첫 바이트는 코드 개수
+      for (let i = 0; i + 1 < d.length; i += 2) { const c = this.dtc(d[i], d[i + 1]); if (c) set.add(c); }
+    }
+    return [...set];
+  },
+  pid(raw, pid) {
+    const all = this.pidAll(raw, pid);
+    return all.length ? all[0] : null;
+  },
+  // 여러 ECU(엔진, 미션 등)가 함께 답하면 응답이 여러 개 온다
+  pidAll(raw, pid) {
+    const head = '41' + pid.toUpperCase();
+    return this.messages(raw).filter(m => m.startsWith(head)).map(m => this.bytes(m.slice(head.length)));
+  },
+};
+
+// 0101 응답(A,B,C,D 바이트)으로 모니터 준비 상태를 푼다.
+// 각 항목: 지원 비트 / 미완료 비트 (미완료 비트가 1이면 아직 점검 안 끝남)
+OBD.monitors = function (d) {
+  const [A, B, C, D] = d;
+  const diesel = (B & 0x08) !== 0;
+  const list = [
+    ['실화', B & 0x01, B & 0x10],
+    ['연료 시스템', B & 0x02, B & 0x20],
+    ['구성 요소', B & 0x04, B & 0x40],
+  ];
+  const names = diesel
+    ? ['NMHC 촉매', 'NOx/SCR', null, '과급 압력', null, '배기가스 센서', 'PM 필터', 'EGR/VVT']
+    : ['촉매', '히팅 촉매', '증발가스(EVAP)', '2차 공기', '에어컨 냉매', '산소 센서', '산소 센서 히터', 'EGR/VVT'];
+  names.forEach((n, i) => { if (n) list.push([n, C & (1 << i), D & (1 << i)]); });
+  return {
+    mil: (A & 0x80) !== 0,
+    count: A & 0x7f,
+    diesel,
+    items: list.map(([name, sup, inc]) => ({ name, supported: !!sup, done: !!sup && !inc })),
+  };
+};
+
+const LIVE = [
+  ['0C', '엔진 RPM', d => ((d[0] * 256 + d[1]) / 4).toFixed(0) + ' rpm'],
+  ['05', '냉각수 온도', d => (d[0] - 40) + ' ℃'],
+  ['0B', 'MAP 흡기압', d => d[0] + ' kPa'],
+  ['33', '대기압', d => d[0] + ' kPa'],
+  ['06', '단기 연료 트림', d => ((d[0] - 128) * 100 / 128).toFixed(1) + ' %'],
+  ['07', '장기 연료 트림', d => ((d[0] - 128) * 100 / 128).toFixed(1) + ' %'],
+  ['0F', '흡기 온도', d => (d[0] - 40) + ' ℃'],
+  ['11', '스로틀 위치', d => (d[0] * 100 / 255).toFixed(1) + ' %'],
+  ['42', '모듈 전압', d => ((d[0] * 256 + d[1]) / 1000).toFixed(2) + ' V'],
+];
+
+// 고장코드 종류 설명
+const DTC_KIND = { '확정': '경고등을 켠 코드', '대기 중': '한 번 감지됨, 다음 주행에서 재확인', '영구': '수리 후 자기진단을 통과해야 지워짐' };
+// 자주 나오는 고장코드 설명 (일반 OBD-II 기준, 폭스바겐 2.5 관련 위주)
+const DTC_DESC = {
+  P0010: '흡기 캠 위치 조절 회로', P0011: '흡기 캠 타이밍 과진각', P0012: '흡기 캠 타이밍 과지각', P0016: '크랭크-캠 위치 상관관계 이상',
+  P0101: '공기량(MAF) 센서 범위/성능', P0102: '공기량 센서 회로 낮음', P0103: '공기량 센서 회로 높음',
+  P0105: 'MAP 센서 회로', P0106: 'MAP 흡기압 센서 범위/성능 — 진공 누설·PCV 의심', P0107: 'MAP 센서 회로 낮음', P0108: 'MAP 센서 회로 높음',
+  P0111: '흡기 온도 센서 범위/성능', P0116: '냉각수 온도 센서 범위/성능', P0117: '냉각수 온도 센서 낮음', P0118: '냉각수 온도 센서 높음',
+  P0121: '스로틀 위치 센서 범위/성능', P0128: '냉각수 온도 낮음 — 서모스탯 의심',
+  P0130: '산소 센서 회로 (뱅크1 센서1)', P0131: '산소 센서 전압 낮음 (B1S1)', P0132: '산소 센서 전압 높음 (B1S1)', P0133: '산소 센서 반응 느림 (B1S1)',
+  P0135: '산소 센서 히터 회로 (B1S1)', P0136: '산소 센서 회로 (B1S2)', P0141: '산소 센서 히터 회로 (B1S2)',
+  P0171: '연료 희박 — 진공 누설·연료 압력 의심', P0172: '연료 농후',
+  P0300: '여러 기통 실화', P0301: '1번 기통 실화', P0302: '2번 기통 실화', P0303: '3번 기통 실화', P0304: '4번 기통 실화', P0305: '5번 기통 실화',
+  P0335: '크랭크 위치 센서 회로', P0340: '캠 위치 센서 회로',
+  P0410: '2차 공기 분사 시스템', P0411: '2차 공기 유량 부족', P0412: '2차 공기 전환 밸브 회로', P0418: '2차 공기 펌프 릴레이 회로',
+  P0420: '촉매 효율 저하 (뱅크1)', P0441: '증발가스(EVAP) 퍼지 유량 이상', P0442: 'EVAP 소량 누설', P0455: 'EVAP 대량 누설 — 주유 캡 확인', P0456: 'EVAP 미세 누설',
+  P0491: '2차 공기 시스템 (뱅크1)', P0507: '공회전 RPM 높음 — 공기 누설 의심', P0562: '시스템 전압 낮음', P0563: '시스템 전압 높음',
+  P0700: '변속기 제어 시스템 (TCM 코드 확인)', P0730: '변속 기어비 이상',
+  P2096: '촉매 후 연료 희박', P2097: '촉매 후 연료 농후', P2187: '공회전 연료 희박 — 진공 누설 의심', P2188: '공회전 연료 농후',
+  P2431: '2차 공기 압력 센서 범위/성능', P2432: '2차 공기 압력 센서 회로 낮음 — 센서 불량·배선 단선', P2433: '2차 공기 압력 센서 회로 높음', P2440: '2차 공기 전환 밸브 고착(열림)',
+};
+
+// ---------- 화면 ----------
+let elm = null, isCan = true;
+
+// ---------- 저장소 ----------
+// 연결 한 번 = 기록 하나. 읽은 결과와 주행 기록을 브라우저 저장소에 남긴다.
+const STORE_KEY = 'obd_history_v1';
+const Store = {
+  ok: true,
+  load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
+    catch (e) { this.ok = false; return []; }
+  },
+  save(list) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); return true; }
+    catch (e) {
+      this.ok = false;
+      log('저장 실패: ' + (e.name === 'QuotaExceededError' ? '저장 공간이 가득 찼습니다. 오래된 기록을 지워 주세요.' : e.message));
+      return false;
+    }
+  },
+};
+
+let session = null; // 현재 연결의 기록
+const newSession = () => ({ id: Date.now(), time: new Date().toISOString(), adapter: null, dtc: null, monitors: null, live: null, drive: null });
+
+function saveSession() {
+  if (!session) return;
+  const list = Store.load().filter(s => s.id !== session.id);
+  list.unshift(session);
+  Store.save(list);
+  renderHistory();
+}
+
+function setReport(key, value) {
+  if (!session) session = newSession();
+  session[key] = value;
+  saveSession();
+}
+
+function setConnected(on) {
+  $('st').textContent = on ? '연결됨' : '연결 안 됨';
+  $('chipConn').className = 'chip ' + (on ? 'ok' : 'bad');
+  $('connCard').classList.toggle('on', on);
+  $('btnConnect').querySelector('.lbl').textContent = on ? '재연결' : '연결';
+  if (!on) { $('connName').textContent = '어댑터 연결 안 됨'; $('connSub').textContent = '키 ON 상태에서 연결하세요'; $('autoLive').checked = false; }
+  for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
+  document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
+  if (!on && recording) stopRecording();
+}
+
+$('btnConnect').onclick = async () => {
+  $('connSub').textContent = '연결 중…';
+  try {
+    elm?.disconnect();
+    elm = $('simOn').checked ? new SimElm($('simSc').value) : new Elm327();
+    await elm.connect();
+    log('ATZ → ' + (await elm.send('ATZ', 5000)).replace(/\n/g, ' '));
+    for (const c of ['ATE0', 'ATL0', 'ATS0', 'ATH0', 'ATSP0']) await elm.send(c);
+    await elm.send('0100', 10000); // 프로토콜 자동 탐색
+    const dpn = await elm.send('ATDPN');
+    isCan = OBD.isCan(dpn);
+    const volt = await elm.send('ATRV');
+    log(`연결 완료 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''} · 배터리 ${volt}`);
+    session = newSession();
+    session.adapter = { name: elm.device.name, protocol: dpn, can: isCan, battery: volt }; // 읽은 결과가 생길 때 저장
+    setConnected(true);
+    $('connName').textContent = elm.device.name || 'ELM327';
+    $('connSub').textContent = `ELM327 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''}`;
+    setBat(volt);
+    toast(elm instanceof SimElm ? '에뮬레이터에 연결했습니다 (가상 차량)' : '어댑터가 연결되었습니다');
+    if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '에뮬레이터'; }
+  } catch (e) {
+    log('연결 실패: ' + e.message);
+    setConnected(false);
+  }
+};
+
+$('btnDtc').onclick = async () => {
+  const box = $('dtc'); box.innerHTML = '<div class="hint">읽는 중…</div>'; $('dtcBox').hidden = false; $('dtcEmpty').hidden = true;
+  try {
+    const sts = OBD.pidAll(await elm.send('0101'), '01').filter(x => x.length);
+    box.innerHTML = '';
+    if (sts.length) {
+      const on = sts.some(x => x[0] & 0x80);
+      setMil(on);
+      box.insertAdjacentHTML('beforeend', `<div class="mil ${on ? 'on' : ''}">${icon('engine')}<b>엔진 경고등 ${on ? '켜짐' : '꺼짐'}</b></div>`);
+    }
+    const dtcRec = { time: new Date().toISOString(), mil: sts.length ? sts.some(x => x[0] & 0x80) : null };
+    for (const [mode, label, cls] of [['03', '확정', 'c'], ['07', '대기 중', 'p'], ['0A', '영구', 'q']]) {
+      const codes = OBD.dtcs(await elm.send(mode, 6000), mode, isCan);
+      dtcRec[label] = codes;
+      const color = { c: 'var(--bad)', p: 'var(--warn)', q: 'var(--info)' }[cls];
+      box.insertAdjacentHTML('beforeend',
+        `<div class="grp"><span class="dot" style="background:${color}"></span><b style="color:var(--text)">${label}</b> ${codes.length}개 · ${DTC_KIND[label]}</div>` +
+        (codes.length ? codes.map(c => `<div class="code ${cls}"><b>${c}</b><span>${DTC_DESC[c] || '설명 없음 — 코드 번호로 검색해 보세요'}</span></div>`).join('') : '<div class="none">없음</div>'));
+      log(`[${label}] ${codes.join(', ') || '없음'}`);
+    }
+    setReport('dtc', dtcRec);
+  } catch (e) { box.innerHTML = ''; log('읽기 실패: ' + e.message); }
+};
+
+$('btnClear').onclick = async () => {
+  if (!confirm('시동 OFF, 키 ON 상태에서 하세요.\n프리즈 프레임과 모니터 결과도 지워집니다.\n영구 코드는 지워지지 않습니다.\n\n삭제할까요?')) return;
+  try {
+    const r = await elm.send('04', 6000);
+    log(/44/.test(r) ? '고장코드를 삭제했습니다.' : '삭제 응답: ' + r);
+    if (/44/.test(r)) toast('고장코드를 삭제했습니다. 다시 읽어 확인하세요.', 3000);
+  } catch (e) { log('삭제 실패: ' + e.message); }
+};
+
+$('btnMon').onclick = async () => {
+  const box = $('mon'); box.innerHTML = ''; $('monBox').hidden = false; $('monEmpty').hidden = true;
+  $('monSummary').innerHTML = '<div class="hint">읽는 중…</div>';
+  try {
+    // 응답한 ECU 중 지원 모니터가 가장 많은 것(엔진 ECU)을 고른다
+    const all = OBD.pidAll(await elm.send('0101'), '01').filter(d => d.length >= 4);
+    if (!all.length) { $('monSummary').textContent = '응답 없음'; return; }
+    const supCount = d => OBD.monitors(d).items.filter(i => i.supported).length;
+    const d = all.reduce((best, x) => (supCount(x) > supCount(best) ? x : best));
+    const m = OBD.monitors(d);
+    m.mil = all.some(x => (x[0] & 0x80) !== 0);
+    m.count = all.reduce((s, x) => s + (x[0] & 0x7f), 0);
+    if (all.length > 1) log(`0101 응답 ECU ${all.length}개 중 엔진 ECU 기준으로 표시`);
+    const sup = m.items.filter(i => i.supported);
+    const notDone = sup.filter(i => !i.done);
+    setMil(m.mil);
+    const doneN = sup.length - notDone.length, pct = sup.length ? doneN / sup.length : 0;
+    $('monSummary').innerHTML = `<div class="ring">
+      <svg class="r" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="rgba(255,255,255,.08)"/>
+      <circle cx="37" cy="37" r="30" stroke="${notDone.length ? 'var(--warn)' : 'var(--ok)'}" stroke-dasharray="${(pct * 188.5).toFixed(1)} 188.5"/></svg>
+      <div class="txt"><b>${doneN} / ${sup.length} 완료</b><span class="hint">${notDone.length === 0
+        ? '모든 모니터 완료 — 배출가스 검사 준비 상태입니다.'
+        : `미완료 ${notDone.length}개 — 여러 조건으로 더 주행하면 하나씩 완료됩니다.`}<br>경고등 ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개</span></div></div>`;
+    // 미완료를 위로, 미지원은 맨 아래
+    const order = i => (!i.supported ? 2 : i.done ? 1 : 0);
+    for (const i of [...m.items].sort((a, b) => order(a) - order(b))) {
+      const [cls, ic, txt] = !i.supported ? ['na', 'minus', '미지원'] : i.done ? ['done', 'ok', '완료'] : ['todo', 'wait', '미완료'];
+      box.insertAdjacentHTML('beforeend', `<div class="mrow ${cls}">${icon(ic)}${i.name}<span class="st">${txt}</span></div>`);
+    }
+    log(`모니터: 미완료 ${notDone.map(i => i.name).join(', ') || '없음'}`);
+    setReport('monitors', { time: new Date().toISOString(), mil: m.mil, count: m.count, items: m.items });
+  } catch (e) { log('모니터 읽기 실패: ' + e.message); }
+};
+
+$('btnLive').onclick = async () => {
+  const box = $('live'); $('liveBox').hidden = false; $('liveEmpty').hidden = true;
+  const liveRec = { time: new Date().toISOString(), values: [] };
+  for (const [pid, name, calc] of LIVE) {
+    let val;
+    try {
+      const d = OBD.pid(await elm.send('01' + pid), pid);
+      val = d && d.length ? calc(d) : '지원 안 함';
+    } catch (e) { val = '응답 없음'; }
+    liveRec.values.push([name, val]);
+    const html = gaugeHtml(pid, name, val), el = document.getElementById('g_' + pid);
+    if (el) el.outerHTML = html; else box.insertAdjacentHTML('beforeend', html);
+    if (pid === '42') setBat(val);
+  }
+  setReport('live', liveRec);
+};
+
+// 계기 카드: 아이콘·범위·경고 기준
+const GAUGE = {
+  '0C': { ic: 'gauge', min: 0, max: 7000, warn: v => v > 6000 },
+  '05': { ic: 'temp', min: 40, max: 130, warn: v => v > 105, bad: v => v > 115 },
+  '0B': { ic: 'wind', min: 0, max: 105 },
+  '33': { ic: 'wind', min: 60, max: 110 },
+  '06': { ic: 'fuel', min: -25, max: 25, center: true, warn: v => Math.abs(v) > 10, bad: v => Math.abs(v) > 20 },
+  '07': { ic: 'fuel', min: -25, max: 25, center: true, warn: v => Math.abs(v) > 10, bad: v => Math.abs(v) > 20 },
+  '0F': { ic: 'temp', min: -20, max: 80, warn: v => v > 60 },
+  '11': { ic: 'throttle', min: 0, max: 100 },
+  '42': { ic: 'bolt', min: 10, max: 15.5, warn: v => v < 12.2 || v > 14.9, bad: v => v < 11.5 || v > 15.3 },
+};
+function gaugeHtml(pid, name, val) {
+  const g = GAUGE[pid] || { ic: 'gauge', min: 0, max: 100 };
+  const n = parseFloat(val), unit = String(val).replace(/^[-\d.\s]+/, '');
+  if (isNaN(n)) return `<div class="g na" id="g_${pid}"><div class="n">${icon(g.ic)}${name}</div><div class="v">${val}</div></div>`;
+  const cls = g.bad?.(n) ? 'bad' : g.warn?.(n) ? 'warn' : '';
+  const clamp = x => Math.max(0, Math.min(100, x));
+  let bar;
+  if (g.center) { const w = clamp(Math.abs(n) / (g.max - g.min) * 100); bar = `left:${n < 0 ? 50 - w : 50}%;width:${w}%`; }
+  else bar = `width:${clamp((n - g.min) / (g.max - g.min) * 100)}%`;
+  return `<div class="g ${cls}" id="g_${pid}"><div class="n">${icon(g.ic)}${name}</div>
+    <div class="v">${String(val).match(/^-?[\d.]+/)[0]}<small>${unit}</small></div><div class="bar"><i style="${bar}"></i></div></div>`;
+}
+
+// ---------- 주행 기록 ----------
+// 주행 중 이 값들을 반복해서 읽어 저장한다 (감속 중 증상 추적용)
+const REC_PIDS = [
+  ['0D', 'speed', '속도(km/h)', d => d[0]],
+  ['0C', 'rpm', 'RPM', d => Math.round((d[0] * 256 + d[1]) / 4)],
+  ['0B', 'map', 'MAP(kPa)', d => d[0]],
+  ['11', 'tps', '스로틀(%)', d => +(d[0] * 100 / 255).toFixed(1)],
+  ['04', 'load', '부하(%)', d => +(d[0] * 100 / 255).toFixed(1)],
+  ['06', 'stft', '단기트림(%)', d => +((d[0] - 128) * 100 / 128).toFixed(1)],
+  ['07', 'ltft', '장기트림(%)', d => +((d[0] - 128) * 100 / 128).toFixed(1)],
+  ['05', 'ect', '냉각수(℃)', d => d[0] - 40],
+];
+const REC_IC = { speed: 'speed', rpm: 'gauge', map: 'wind', tps: 'throttle', load: 'load', stft: 'fuel', ltft: 'fuel', ect: 'temp' };
+function setRecUi(on) {
+  $('btnRec').querySelector('.lbl').textContent = on ? '기록 중지' : '주행 기록';
+  $('btnRec').classList.toggle('recording', on);
+  $('recProxy').querySelector('span').textContent = on ? '중지' : '시작';
+  $('recProxy').classList.toggle('primary', !on);
+  $('recBox').hidden = !on; $('recEmpty').hidden = on;
+}
+const MAX_ROWS = 20000; // 약 5~6시간 분량
+let recording = false;
+
+$('btnRec').onclick = () => (recording ? stopRecording() : startRecording());
+
+async function startRecording() {
+  if (!session) session = newSession();
+  session.drive = { start: new Date().toISOString(), cols: REC_PIDS.map(p => p[1]), rows: [], marks: [] };
+  recording = true;
+  setRecUi(true);
+  $('recNow').innerHTML = '<div class="gauges">' + REC_PIDS.map(p => `<div class="g"><div class="n">${icon(REC_IC[p[1]])}${p[2]}</div><div class="v" id="rec_${p[1]}">-</div></div>`).join('') + '</div>' +
+    `<button class="btn" id="btnMark">${icon('flag')}지금 증상 있음 (표시)</button>`;
+  $('btnMark').onclick = () => {
+    if (!session?.drive) return;
+    session.drive.marks.push(session.drive.rows.length);
+    log(`증상 표시: ${session.drive.rows.length}번째 기록`);
+    toast(`증상을 표시했습니다 (${session.drive.marks.length}회)`);
+    navigator.vibrate?.(80);
+  };
+  log('주행 기록을 시작했습니다.');
+  const t0 = Date.now();
+  let lastSave = Date.now();
+  while (recording) {
+    const row = [((Date.now() - t0) / 1000).toFixed(1)];
+    for (const [pid, key, , calc] of REC_PIDS) {
+      let v = '';
+      try {
+        const d = OBD.pid(await elm.send('01' + pid, 1500), pid);
+        if (d && d.length) v = calc(d);
+      } catch (e) { if (!recording) break; }
+      row.push(v);
+      const el = document.getElementById('rec_' + key);
+      if (el) el.textContent = v === '' ? '-' : v;
+    }
+    if (!recording) break;
+    const dr = session.drive;
+    dr.rows.push(row);
+    $('recStatus').textContent = `${dr.rows.length}개 기록 · ${Math.round((Date.now() - t0) / 1000)}초 · 증상 표시 ${dr.marks.length}회`;
+    if (dr.rows.length >= MAX_ROWS) { log('기록 한도에 도달해 멈춥니다.'); stopRecording(); break; }
+    if (Date.now() - lastSave > 15000) { saveSession(); lastSave = Date.now(); } // 15초마다 저장
+  }
+}
+
+function stopRecording() {
+  if (!recording) return;
+  recording = false;
+  setRecUi(false);
+  if (session?.drive) {
+    session.drive.end = new Date().toISOString();
+    saveSession();
+    log(`주행 기록을 저장했습니다 (${session.drive.rows.length}개).`);
+    toast(`주행 기록을 저장했습니다 (${session.drive.rows.length}개) — [기록] 탭`, 3000);
+  }
+}
+
+// ---------- 저장된 기록 ----------
+const fmtTime = t => t ? new Date(t).toLocaleString('ko-KR', { hour12: false }) : '';
+
+function renderHistory() {
+  const list = Store.load().filter(s => s.dtc || s.monitors || s.live || s.drive); // 빈 기록은 숨김
+  const box = $('hist');
+  renderSummary(list);
+  if (!Store.ok) { box.innerHTML = '이 주소에서는 저장소를 쓸 수 없습니다. https 주소(GitHub Pages 등)로 열어 주세요.'; return; }
+  if (!list.length) { box.innerHTML = `<div class="empty">${icon('clock')}저장된 기록이 없습니다.</div>`; return; }
+  box.innerHTML = list.map(s => {
+    const parts = [];
+    if (s.dtc) parts.push(['확정', '대기 중', '영구'].map(k => (s.dtc[k] || []).length ? `${k} ${s.dtc[k].join(', ')}` : '').filter(Boolean).join(' / ') || '고장코드 없음');
+    if (s.monitors) { const n = s.monitors.items.filter(i => i.supported && !i.done).length; parts.push(n ? `모니터 미완료 ${n}개` : '모니터 모두 완료'); }
+    if (s.live) parts.push('실시간 값');
+    if (s.drive) { const sec = s.drive.end ? Math.round((new Date(s.drive.end) - new Date(s.drive.start)) / 1000) : null; parts.push(`주행 기록 ${s.drive.rows.length}개${sec != null ? ` (${sec >= 60 ? Math.floor(sec / 60) + '분 ' : ''}${sec % 60}초)` : ''}`); }
+    const ic = s.drive ? 'flag' : s.dtc ? 'engine' : s.monitors ? 'check' : 'gauge';
+    return `<div class="hitem"><div class="hic">${icon(ic)}</div><div class="body">
+      <div class="t">${fmtTime(s.time)}</div><div class="sub">${parts.join(' · ')}</div>
+      <div class="acts"><button data-act="txt" data-id="${s.id}">${icon('file')}리포트</button>${s.drive ? `<button data-act="csv" data-id="${s.id}">${icon('table')}주행 CSV</button>` : ''}<button class="del" data-act="del" data-id="${s.id}">${icon('trash')}삭제</button></div>
+    </div></div>`;
+  }).join('');
+}
+
+// 홈 화면: 가장 최근 고장코드·모니터 결과 요약
+function renderSummary(list) {
+  const d = list.find(s => s.dtc)?.dtc, m = list.find(s => s.monitors)?.monitors;
+  if (!d && !m) return;
+  const cnt = k => (d?.[k] || []).length;
+  const notDone = m ? m.items.filter(i => i.supported && !i.done) : [];
+  const codes = d ? [...new Set([...(d['확정'] || []), ...(d['대기 중'] || []), ...(d['영구'] || [])])] : [];
+  const cell = (ic, k, v, color) => `<div class="s"><div class="k">${icon(ic)}${k}</div><div class="val" style="color:${color}">${v}</div></div>`;
+  $('summary').innerHTML = `<div class="sum">
+      ${cell('engine', '확정 코드', d ? cnt('확정') + '개' : '-', cnt('확정') ? 'var(--bad)' : 'var(--ok)')}
+      ${cell('clock', '대기 코드', d ? cnt('대기 중') + '개' : '-', cnt('대기 중') ? 'var(--warn)' : 'var(--ok)')}
+      ${cell('alert', '영구 코드', d ? cnt('영구') + '개' : '-', cnt('영구') ? 'var(--info)' : 'var(--ok)')}
+      ${cell('check', '모니터', m ? (notDone.length ? `미완료 ${notDone.length}개` : '모두 완료') : '-', notDone.length ? 'var(--warn)' : 'var(--ok)')}
+    </div>` +
+    (codes.length ? `<div style="margin-top:10px">${codes.map(c => `<div class="code ${(d['확정'] || []).includes(c) ? '' : (d['대기 중'] || []).includes(c) ? 'p' : 'q'}"><b>${c}</b><span>${DTC_DESC[c] || '설명 없음'}</span></div>`).join('')}</div>` : '') +
+    `<div class="hint" style="margin-top:8px">${d ? '고장코드 ' + fmtTime(d.time) : ''}${d && m ? ' · ' : ''}${m ? '모니터 ' + fmtTime(m.time) : ''}</div>`;
+}
+
+$('hist').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = Store.load().find(x => String(x.id) === b.dataset.id); if (!s) return;
+  if (b.dataset.act === 'txt') shareFile(buildReport(s), 'obd-report', 'txt', 'text/plain');
+  if (b.dataset.act === 'csv') shareFile(buildCsv(s), 'obd-drive', 'csv', 'text/csv');
+  if (b.dataset.act === 'del' && confirm('이 기록을 삭제할까요?')) {
+    Store.save(Store.load().filter(x => x.id !== s.id));
+    if (session?.id === s.id) session = null;
+    renderHistory();
+  }
+};
+
+function buildCsv(s) {
+  const dr = s.drive;
+  const head = ['경과(초)', ...REC_PIDS.map(p => p[2]), '증상표시'];
+  const marks = new Set(dr.marks);
+  const lines = dr.rows.map((r, i) => [...r, marks.has(i + 1) ? '1' : ''].join(','));
+  return '\uFEFF' + `# 시작 ${fmtTime(dr.start)}\n` + head.join(',') + '\n' + lines.join('\n');
+}
+
+async function shareFile(text, prefix, ext, type) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
+  const name = `${prefix}-${stamp}.${ext}`;
+  const file = new File([text], name, { type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      log('공유했습니다: ' + name);
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  log('파일을 저장했습니다: ' + name);
+}
+
+// ---------- 내보내기 ----------
+function buildReport(src) {
+  const report = src || session || {};
+  const fmt = fmtTime;
+  const L = [];
+  L.push('OBD 진단 도우미 리포트');
+  L.push('기록 시각: ' + fmt(report.time || new Date()));
+  if (report.adapter) {
+    const a = report.adapter;
+    L.push('', '[어댑터]', `${a.name || ''} · 프로토콜 ${a.protocol}${a.can ? ' (CAN)' : ''} · 배터리 ${a.battery}`);
+  }
+  if (report.dtc) {
+    const d = report.dtc;
+    L.push('', `[고장코드] ${fmt(d.time)}`);
+    if (d.mil !== null) L.push('엔진 경고등: ' + (d.mil ? '켜짐' : '꺼짐'));
+    for (const k of ['확정', '대기 중', '영구']) if (d[k]) L.push(`${k}: ${d[k].join(', ') || '없음'}`);
+  }
+  if (report.monitors) {
+    const m = report.monitors;
+    L.push('', `[모니터 준비 상태] ${fmt(m.time)}`, `엔진 경고등: ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개`);
+    for (const i of m.items) L.push(`${i.name}: ${!i.supported ? '미지원' : i.done ? '완료' : '미완료'}`);
+  }
+  if (report.live) {
+    L.push('', `[실시간 값] ${fmt(report.live.time)}`);
+    for (const [n, v] of report.live.values) L.push(`${n}: ${v}`);
+  }
+  if (report.drive) {
+    const dr = report.drive, rows = dr.rows;
+    L.push('', `[주행 기록] ${fmt(dr.start)} ~ ${fmt(dr.end)} · ${rows.length}개 · 증상 표시 ${dr.marks.length}회`);
+    // 항목별 최소·평균·최대 요약
+    REC_PIDS.forEach(([, , label], i) => {
+      const v = rows.map(r => r[i + 1]).filter(x => x !== '' && x != null).map(Number);
+      if (v.length) L.push(`${label}: 최소 ${Math.min(...v)} · 평균 ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} · 최대 ${Math.max(...v)}`);
+    });
+    L.push('(전체 값은 주행 CSV로 내보내세요)');
+  }
+  if (!src) L.push('', '[통신 기록]', $('log').textContent.trim());
+  return L.join('\n');
+}
+
+$('btnExport').onclick = () => {
+  if (session) saveSession();
+  shareFile(buildReport(), 'obd-report', 'txt', 'text/plain');
+};
+
+// 같은 버튼을 연달아 눌러 작업이 겹치지 않게 한다
+for (const id of ['btnLive', 'btnDtc', 'btnMon', 'btnClear']) {
+  const fn = $(id).onclick;
+  $(id).onclick = async () => {
+    if ($(id).dataset.busy) return;
+    $(id).dataset.busy = '1';
+    try { await fn(); } finally { delete $(id).dataset.busy; }
+  };
+}
+
+function go(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.dataset.page === p));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === p));
+  window.scrollTo(0, 0);
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.go); };
+document.querySelectorAll('[data-proxy]').forEach(b => (b.onclick = () => $(b.dataset.proxy).onclick()));
+for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnLive: 'live', btnRec: 'live' }))
+  $(id).addEventListener('click', () => go(p));
+$('simOn').addEventListener('change', () => {
+  $('simSc').disabled = !$('simOn').checked;
+  if (elm) { elm.disconnect(); elm = null; setConnected(false); }
+  $('connSub').textContent = $('simOn').checked ? '가상 차량으로 연결합니다 — [연결]을 누르세요' : '키 ON 상태에서 연결하세요';
+});
+$('simSc').disabled = true;
+$('autoLive').onchange = async e => {
+  if (!e.target.checked) return;
+  if ($('btnLive').disabled) { e.target.checked = false; toast('먼저 어댑터를 연결하세요'); return; }
+  while ($('autoLive').checked && !$('btnLive').disabled) { await $('btnLive').onclick(); await sleep(400); }
+};
+
+setConnected(false);
+renderHistory();
+
+if (!navigator.bluetooth) {
+  $('unsupported').hidden = false;
+  $('btnConnect').disabled = true;
+  $('simOn').onchange = () => ($('btnConnect').disabled = !$('simOn').checked);
+} else {
+  log('키 ON 상태에서 [연결]을 누르세요. Car Scanner는 먼저 종료하세요.');
+}
+</script>
+</body>
+</html>
