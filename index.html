@@ -2247,6 +2247,10 @@ $('hMaint').addEventListener('click', e => {
     addService({ date: r.date, km: r.km || null, item: id, part: '', cost: '', shop: '', memo: '' }); renderService();
   } else {
     for (const i of box.querySelectorAll('input')) r[i.dataset.k] = i.dataset.k === 'km' ? Number(i.value.replace(/\D/g, '')) || null : i.value || null;
+    if (!r.km && !r.date) { toast('마지막 교체 km나 날짜를 입력하세요'); return; }
+    // 정비 이력에도 남김 (같은 기록이 이미 있으면 건너뜀)
+    const dup = LS.get(SVC_KEY, []).some(e => e.item === id && (e.date || null) === (r.date || null) && (e.km || null) === (r.km || null));
+    if (!dup) { addService({ date: r.date || null, km: r.km || null, item: id, part: '', cost: '', shop: '', memo: '' }); renderService(); }
   }
   rec[id] = r; LS.set(MAINT_KEY, rec); renderHealth(); toast('정비 기록을 저장했습니다');
 });
