@@ -247,6 +247,43 @@
   #sheetText { flex:1; min-height:240px; width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:10px; font-family:ui-monospace,monospace; font-size:12px; line-height:1.5; resize:none; }
   .sheet-btns { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; margin-top:12px; }
   .sheet-btns .btn { padding:14px 6px; }
+  /* 내 차 건강 */
+  .hh { width:100%; display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px 14px; border:1px solid rgba(34,197,94,.25); border-radius:16px; background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(14,165,233,.10)); color:var(--text); text-align:left; }
+  .hh .hh-l { width:64px; flex:none; } .hh .hh-l svg.hr { width:64px; height:64px; }
+  .hh .hh-ic { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px; background:rgba(34,197,94,.18); color:var(--ok); }
+  .hh .hh-r { flex:1; min-width:0; } .hh b { display:block; font-size:16px; } .hh span { font-size:12.5px; color:var(--muted); }
+  .hh em { display:inline-block; margin-top:5px; font-style:normal; font-size:12px; font-weight:600; color:var(--warn); background:rgba(245,158,11,.14); padding:3px 9px; border-radius:10px; }
+  .hh em.ok { color:var(--ok); background:rgba(34,197,94,.14); }
+  .hh > svg:last-child { color:var(--muted); }
+  svg.hr { width:108px; height:108px; flex:none; stroke:none; }
+  .htop .ht b { display:block; font-size:18px; } .htop .ht span { font-size:12.5px; color:var(--muted); }
+  .todo { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
+  .todo:last-child { border-bottom:0; }
+  .todo .dot, .fd .dot { width:10px; height:10px; border-radius:50%; flex:none; margin-top:5px; }
+  .todo div { flex:1; } .todo b { display:block; font-size:14px; } .todo span { font-size:12.5px; color:var(--muted); line-height:1.45; }
+  .todo em { font-style:normal; font-size:11px; color:var(--muted); background:var(--card2); padding:2px 7px; border-radius:8px; flex:none; }
+  .sys { background:var(--card2); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .sys .sh { display:flex; align-items:center; gap:8px; font-size:14.5px; margin-bottom:4px; } .sys .sh svg { color:var(--accent2); font-size:17px; }
+  .sys .badge { margin-left:auto; font-size:12.5px; font-weight:700; }
+  .fd { display:flex; gap:9px; padding:6px 0; font-size:13.5px; } .fd b { display:block; font-weight:600; }
+  .fd span { display:block; font-size:12.5px; color:var(--muted); line-height:1.45; } .fd span.act { color:var(--accent2); }
+  .kmrow { display:flex; gap:8px; align-items:flex-end; margin-bottom:10px; }
+  .mt { border-bottom:1px solid var(--line); } .mt summary { list-style:none; padding:10px 0; cursor:pointer; } .mt summary::-webkit-details-marker { display:none; }
+  .mt .mh { display:flex; justify-content:space-between; gap:8px; font-size:14px; } .mt .mh span { font-size:12px; color:var(--muted); text-align:right; }
+  .mt .mbar { height:5px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:7px; overflow:hidden; } .mt .mbar i { display:block; height:100%; border-radius:3px; }
+  .mform { padding:4px 0 12px; } .mform .hint { margin-bottom:8px; }
+  .fld select { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 11px; font-size:15px; }
+  #svcForm { background:var(--card2); border-radius:12px; padding:12px; margin-bottom:10px; }
+  #svcForm .fld input, #svcForm .fld select { background:var(--bg); }
+  .svc { display:flex; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .svc:last-child { border-bottom:0; }
+  .svc .d { flex:none; width:74px; font-size:12px; color:var(--muted); line-height:1.4; }
+  .svc .d b { display:block; color:var(--text); font-size:13px; }
+  .svc .c { flex:1; min-width:0; } .svc .c b { display:block; font-size:14px; } .svc .c span { display:block; font-size:12.5px; color:var(--muted); line-height:1.45; word-break:break-all; }
+  .svc .del { border:0; background:none; color:#f87171; font-size:12px; padding:2px 4px; align-self:flex-start; }
+  .lastgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .lastgrid div { background:var(--card2); border-radius:10px; padding:9px 10px; }
+  .lastgrid span { display:block; font-size:11.5px; color:var(--muted); } .lastgrid b { font-size:13.5px; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -311,6 +348,8 @@
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
+  <button class="hh" id="homeHealth"></button>
+
   <div class="wides">
     <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#i-speed"/></svg></span><span>대시보드<small>속도·RPM·그래프</small></span></button>
     <button class="wide car" id="goCar"><span class="ic"><svg><use href="#i-car"/></svg></span><span>내 차 정보<small>차대번호·ECU·메모</small></span></button>
@@ -365,6 +404,44 @@
     <label class="fld"><span>메모 — 부품번호, 정비 이력, 증상</span><textarea id="cMemo"></textarea></label>
     <div class="hint">이 휴대폰의 브라우저에만 저장됩니다. 리포트를 내보내면 차량 정보도 함께 들어갑니다.</div>
   </div>
+
+  <div class="card">
+    <h2><svg><use href="#i-list"/></svg>정비 이력<span class="act"><button class="btn primary" id="svcAdd"><svg><use href="#i-file"/></svg>기록 추가</button></span></h2>
+    <div id="svcLast"></div>
+    <div id="svcForm" hidden>
+      <div class="two">
+        <label class="fld"><span>날짜</span><input type="date" id="sDate"></label>
+        <label class="fld"><span>주행거리 (km)</span><input id="sKm" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <label class="fld"><span>항목</span><select id="sItem"></select></label>
+      <label class="fld"><span>부품 이름·번호 (예: 오일 필터 / 07K 906 051)</span><input id="sPart" autocomplete="off"></label>
+      <div class="two">
+        <label class="fld"><span>비용 (원)</span><input id="sCost" inputmode="numeric" autocomplete="off"></label>
+        <label class="fld"><span>정비소·구매처</span><input id="sShop" autocomplete="off"></label>
+      </div>
+      <label class="fld"><span>메모</span><input id="sMemo" autocomplete="off"></label>
+      <div class="two"><button class="btn" id="svcCancel">취소</button><button class="btn primary" id="svcSave">저장</button></div>
+    </div>
+    <div id="svcList"></div>
+  </div>
+</div>
+
+<!-- 내 차 건강 -->
+<div class="page" data-page="health">
+  <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
+  <div class="card htop"><div id="hTop" style="display:flex;align-items:center;gap:14px"></div>
+    <button class="btn primary" id="btnHealth" style="width:100%;margin-top:12px;padding:15px"><svg><use href="#i-ok"/></svg>건강 검진 시작</button>
+    <div class="hint" id="hProg" style="text-align:center;margin-top:8px"></div>
+    <div class="hint" style="margin-top:4px">시동을 걸고 엔진을 데운 뒤(냉각수 80℃ 이상) 정차·공회전 상태에서 하세요. 약 30초 걸립니다.</div>
+  </div>
+  <div class="card"><h2><svg><use href="#i-flag"/></svg>앞으로 점검할 것</h2><div id="hTodo"></div></div>
+  <div class="card"><h2><svg><use href="#i-check"/></svg>계통별 상태</h2><div id="hSys"></div></div>
+  <div class="card"><h2><svg><use href="#i-clock"/></svg>정비 일정</h2>
+    <div class="kmrow"><label class="fld" style="flex:1;margin:0"><span>현재 주행거리 (km)</span><input id="hKm" inputmode="numeric" autocomplete="off"></label><button class="btn" id="hKmSave">저장</button></div>
+    <div id="hMaint"></div>
+    <div class="hint" style="margin-top:8px">권장 주기는 일반 기준입니다. 차량 사용 설명서와 정비소 안내를 우선하세요. 항목을 눌러 마지막 교체 시점을 입력하세요.</div>
+  </div>
+  <div class="card"><h2><svg><use href="#i-load"/></svg>검진 기록</h2><div id="hHist"></div></div>
 </div>
 
 <!-- 대시보드 -->
@@ -1213,7 +1290,7 @@ function stopRecording() {
 const fmtTime = t => t ? new Date(t).toLocaleString('ko-KR', { hour12: false }) : '';
 
 function renderHistory() {
-  const list = Store.load().filter(s => s.dtc || s.monitors || s.live || s.drive); // 빈 기록은 숨김
+  const list = Store.load().filter(s => s.dtc || s.monitors || s.live || s.drive || s.health); // 빈 기록은 숨김
   const box = $('hist');
   renderSummary(list);
   if (!Store.ok) { box.innerHTML = '이 주소에서는 저장소를 쓸 수 없습니다. https 주소(GitHub Pages 등)로 열어 주세요.'; return; }
@@ -1222,9 +1299,10 @@ function renderHistory() {
     const parts = [];
     if (s.dtc) parts.push(['확정', '대기 중', '영구'].map(k => (s.dtc[k] || []).length ? `${k} ${s.dtc[k].join(', ')}` : '').filter(Boolean).join(' / ') || '고장코드 없음');
     if (s.monitors) { const n = s.monitors.items.filter(i => i.supported && !i.done).length; parts.push(n ? `자체 점검 미완료 ${n}개` : '자체 점검 모두 완료'); }
+    if (s.health) parts.push(`건강 검진 ${s.health.score}점 (${s.health.level})`);
     if (s.live) parts.push('실시간 값');
     if (s.drive) { const sec = s.drive.end ? Math.round((new Date(s.drive.end) - new Date(s.drive.start)) / 1000) : null; parts.push(`주행 기록 ${s.drive.rows.length}개${sec != null ? ` (${sec >= 60 ? Math.floor(sec / 60) + '분 ' : ''}${sec % 60}초)` : ''}`); }
-    const ic = s.drive ? 'flag' : s.dtc ? 'engine' : s.monitors ? 'check' : 'gauge';
+    const ic = s.drive ? 'flag' : s.health ? 'ok' : s.dtc ? 'engine' : s.monitors ? 'check' : 'gauge';
     return `<div class="hitem"><div class="hic">${icon(ic)}</div><div class="body">
       <div class="t">${fmtTime(s.time)}</div><div class="sub">${parts.join(' · ')}</div>
       <div class="acts"><button data-act="txt" data-id="${s.id}">${icon('file')}리포트</button>${s.drive ? `<button data-act="csv" data-id="${s.id}">${icon('table')}주행 CSV</button>` : ''}<button class="del" data-act="del" data-id="${s.id}">${icon('trash')}삭제</button></div>
@@ -1329,9 +1407,18 @@ function buildReport(src) {
     if (car.ecu?.ecuName) L.push('ECU: ' + car.ecu.ecuName + (car.ecu.cal?.length ? ' · 캘리브레이션 ' + car.ecu.cal.join(', ') : ''));
     if (car.memo) L.push('메모: ' + car.memo.replace(/\n/g, ' / '));
   }
+  const svc = (() => { try { return JSON.parse(localStorage.getItem('obd_service_v1') || '[]'); } catch (e) { return []; } })();
+  if (svc.length) {
+    L.push('', '[정비 이력] (최근 15건)');
+    for (const e of svc.slice(0, 15)) L.push(`${(e.date || '').replace(/-/g, '.')}${e.km ? ' · ' + e.km.toLocaleString() + ' km' : ''} · ${svcName(e)}${e.item !== 'other' && e.part ? ' (' + e.part + ')' : ''}${e.cost ? ' · ' + Number(e.cost).toLocaleString() + '원' : ''}${e.shop ? ' · ' + e.shop : ''}${e.memo ? ' · ' + e.memo : ''}`);
+  }
   if (report.adapter) {
     const a = report.adapter;
     L.push('', '[어댑터]', `${a.name || ''} · 프로토콜 ${a.protocol}${a.can ? ' (CAN)' : ''} · 배터리 ${a.battery}`);
+  }
+  if (report.health) {
+    const h = report.health;
+    L.push('', `[건강 검진] ${fmt(h.time)} — ${h.score}점 (${h.level})`, ...h.findings);
   }
   if (report.dtc) {
     const d = report.dtc;
@@ -1656,6 +1743,363 @@ $('btnInstall').onclick = async () => {
 $('btnInstallX').onclick = () => { $('installBar').hidden = true; try { localStorage.setItem('obd_install_x', '1'); } catch (e) {} };
 // 설치 이벤트가 안 오는 경우(아이폰, 이미 설치 가능 조건 전)에도 안내는 보여 줌
 setTimeout(() => { if (!installEvt && location.protocol === 'https:') showInstall('메뉴에서 [홈 화면에 추가]'); }, 2500);
+
+// ---------- 내 차 건강: 건강 검진 + 앞으로 점검할 것 + 정비 일정 ----------
+// 일반 권장 주기 (차종·운전 습관에 따라 다름 — 사용 설명서 우선)
+const MAINT = [
+  { id: 'oil', name: '엔진오일·오일 필터', km: 10000, mon: 12 },
+  { id: 'tire', name: '타이어 위치 교환·공기압', km: 10000, mon: 12 },
+  { id: 'cabin', name: '에어컨 필터', km: 15000, mon: 12 },
+  { id: 'pad', name: '브레이크 패드 점검', km: 20000, mon: 12 },
+  { id: 'brake', name: '브레이크 오일', km: null, mon: 24 },
+  { id: 'air', name: '에어 필터', km: 30000, mon: 36 },
+  { id: 'wiper', name: '와이퍼', km: null, mon: 12 },
+  { id: 'battery', name: '배터리', km: null, mon: 48 },
+  { id: 'plug', name: '점화플러그', km: 60000, mon: 72 },
+  { id: 'atf', name: '변속기 오일 (ATF)', km: 60000, mon: 72 },
+  { id: 'pcv', name: 'PCV·흡기 호스 점검', km: 60000, mon: 60 },
+  { id: 'coolant', name: '냉각수', km: 100000, mon: 60 },
+  { id: 'belt', name: '구동 벨트', km: 100000, mon: 84 },
+  { id: 'coil', name: '점화코일 점검', km: 100000, mon: 120 },
+];
+const MAINT_KEY = 'obd_maint_v1', HEALTH_KEY = 'obd_health_v1';
+const LS = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+const LEVEL = [
+  { name: '좋음', color: 'var(--ok)' }, { name: '참고', color: 'var(--info)' },
+  { name: '주의', color: 'var(--warn)' }, { name: '점검 필요', color: 'var(--bad)' },
+];
+const SYS = [
+  ['dtc', '고장코드', 'engine'], ['fuel', '연료·공기', 'fuel'], ['ign', '점화·공회전', 'gauge'],
+  ['cool', '냉각', 'temp'], ['elec', '충전·배터리', 'bolt'], ['emis', '배출가스·센서', 'flag'],
+];
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = a => { const m = avg(a); return Math.sqrt(avg(a.map(x => (x - m) ** 2))); };
+const monthsSince = iso => (Date.now() - new Date(iso)) / (30.44 * 864e5);
+
+// 정비 항목 상태: p = 주기 대비 사용 비율 (km와 기간 중 큰 쪽)
+function maintStatus(m, rec, curKm) {
+  if (!rec || (!rec.km && !rec.date)) return { p: null, level: 1, text: '기록 없음 — 마지막 교체 시점을 입력하세요' };
+  let p = 0, left = [];
+  if (m.km && rec.km && curKm) { const used = curKm - rec.km; p = Math.max(p, used / m.km); left.push(`${(m.km - used).toLocaleString()} km`); }
+  if (m.mon && rec.date) { const mo = monthsSince(rec.date); p = Math.max(p, mo / m.mon); left.push(`${Math.round(m.mon - mo)}개월`); }
+  const level = p >= 1 ? 3 : p >= 0.85 ? 2 : 0;
+  const text = p >= 1 ? '교체·점검 시기가 지났습니다' : `남은 기간 약 ${left.join(' / ')}`;
+  return { p, level, text };
+}
+
+// 건강 검진 실행
+async function healthCheck(progress) {
+  const F = []; // { sys, level, title, detail, action }
+  const add = (sys, level, title, detail = '', action = '') => F.push({ sys, level, title, detail, action });
+  const snap = { time: new Date().toISOString(), km: Number(Car.load().km) || null };
+
+  progress('고장코드 읽는 중…');
+  const codes = {};
+  for (const [m, k] of [['03', '확정'], ['07', '대기 중'], ['0A', '영구']]) {
+    try { codes[k] = OBD.dtcs(await elm.send(m, 5000), m, isCan); } catch (e) { codes[k] = []; }
+  }
+  snap.codes = codes;
+  const conf = codes['확정'], pend = codes['대기 중'].filter(c => !conf.includes(c)), perm = codes['영구'].filter(c => !conf.includes(c) && !pend.includes(c));
+  for (const c of conf) add('dtc', 3, `확정 고장코드 ${c}`, DTC_DESC[c] || '', '원인을 수리한 뒤 코드를 지우고 다시 확인하세요');
+  for (const c of pend) add('dtc', 2, `대기 중 고장코드 ${c}`, DTC_DESC[c] || '', '다음 주행에서 다시 감지되면 확정 코드가 됩니다');
+  for (const c of perm) add('dtc', 1, `영구 코드 ${c}`, DTC_DESC[c] || '', '수리가 됐다면 자체 점검을 통과할 때 저절로 지워집니다');
+  if (!conf.length && !pend.length && !perm.length) add('dtc', 0, '고장코드 없음');
+
+  progress('자체 점검 상태 읽는 중…');
+  try {
+    const all = OBD.pidAll(await elm.send('0101'), '01').filter(x => x.length >= 4);
+    if (all.length) {
+      const cnt = d => OBD.monitors(d).items.filter(i => i.supported).length;
+      const mon = OBD.monitors(all.reduce((b, x) => (cnt(x) > cnt(b) ? x : b)));
+      snap.mil = all.some(x => x[0] & 0x80);
+      const nd = mon.items.filter(i => i.supported && !i.done).map(i => i.name);
+      snap.notDone = nd;
+      if (nd.length) add('emis', 1, `자체 점검 미완료 ${nd.length}개`, nd.join(', '), '여러 조건(냉간 시동, 정속, 감속)으로 주행하면 완료됩니다');
+      else add('emis', 0, '자체 점검 모두 완료');
+    }
+  } catch (e) {}
+
+  if (!Live.sup) { progress('지원하는 값 찾는 중…'); Live.sup = await discoverPids(); }
+  const want = ['0C', '0D', '05', '06', '07', '0B', '42', '14', '15', '03', '1F', '33'].filter(p => Live.sup.has(p));
+  const S = Object.fromEntries(want.map(p => [p, []]));
+  const idleRpm = []; let lastSpeed = Live.sup.has('0D') ? null : 0;
+  const SEC = 15, t0 = Date.now();
+  while (Date.now() - t0 < SEC * 1000) {
+    progress(`엔진 상태 측정 중… ${Math.max(0, Math.ceil(SEC - (Date.now() - t0) / 1000))}초 (공회전 유지)`);
+    for (const p of want) {
+      if (['03', '1F', '33'].includes(p) && S[p].length) continue; // 한 번이면 충분
+      try {
+        const d = OBD.pid(await elm.send('01' + p, 1500), p);
+        if (d && d.length) {
+          const v = p === '03' ? d[0] : PID_MAP[p][4](d[0], d[1] ?? 0, d[2] ?? 0, d[3] ?? 0);
+          S[p].push(v);
+          if (p === '0D') lastSpeed = v;
+          if (p === '0C' && lastSpeed === 0) idleRpm.push(v); // 정차 중 RPM만 공회전 판단에 사용
+        }
+      } catch (e) {}
+    }
+  }
+  const has = p => S[p] && S[p].length;
+  const rpm = has('0C') ? S['0C'] : [], running = rpm.length && avg(rpm) > 400;
+  const idle = idleRpm.length >= 5 && idleRpm.length >= rpm.length * 0.6;
+  const ect = has('05') ? avg(S['05']) : null, warm = ect != null && ect >= 75;
+  const volt = has('42') ? avg(S['42']) : parseFloat(session?.adapter?.battery) || null;
+  snap.running = !!running; snap.ect = ect; snap.volt = volt;
+
+  // 충전·배터리
+  if (volt) {
+    if (running) {
+      if (volt < 13.0) add('elec', 3, `충전 전압 낮음 ${volt.toFixed(2)} V`, '시동 중에는 13.5~14.8 V가 정상입니다', '발전기·구동 벨트·배터리 단자 점검');
+      else if (volt < 13.4) add('elec', 2, `충전 전압 약간 낮음 ${volt.toFixed(2)} V`, '전기 부하가 많으면 잠깐 낮을 수 있습니다', '전조등·에어컨을 끄고 다시 확인, 계속 낮으면 발전기 점검');
+      else if (volt > 15.0) add('elec', 3, `과충전 ${volt.toFixed(2)} V`, '배터리와 전자 장치가 상할 수 있습니다', '발전기 레귤레이터 점검');
+      else add('elec', 0, `충전 정상 ${volt.toFixed(2)} V`);
+    } else {
+      if (volt < 12.0) add('elec', 3, `배터리 전압 낮음 ${volt.toFixed(2)} V`, '시동 꺼진 상태 기준 12.4 V 이상이 정상', '배터리 충전·점검, 오래됐으면 교체');
+      else if (volt < 12.4) add('elec', 2, `배터리 약함 ${volt.toFixed(2)} V`, '시동 꺼진 상태 기준 12.4 V 이상이 정상', '배터리 상태 점검 (특히 겨울)');
+      else add('elec', 0, `배터리 정상 ${volt.toFixed(2)} V (시동 꺼짐)`);
+    }
+  }
+  if (!running) {
+    add('ign', 1, '시동이 꺼져 있어 엔진 상태는 보지 못했습니다', '', '시동을 걸고 엔진을 데운 뒤 공회전 상태에서 다시 검진하세요');
+  } else {
+    // 냉각
+    const runtime = has('1F') ? S['1F'][0] : null;
+    if (ect != null) {
+      if (ect > 112) add('cool', 3, `냉각수 과열 ${ect.toFixed(0)}℃`, '', '즉시 정차 후 냉각수량·팬·서모스탯 점검');
+      else if (runtime > 900 && ect < 75) add('cool', 2, `엔진이 충분히 데워지지 않음 (${ect.toFixed(0)}℃, 시동 ${Math.round(runtime / 60)}분)`, '서모스탯이 열린 채 고장일 수 있습니다 (P0128)', '서모스탯·냉각수 온도 센서 점검');
+      else if (!warm) add('cool', 1, `엔진 데우는 중 (${ect.toFixed(0)}℃)`, '80℃ 이상에서 검진하면 연료 보정까지 정확합니다');
+      else add('cool', 0, `냉각수 온도 정상 ${ect.toFixed(0)}℃`);
+    }
+    // 연료·공기 (엔진이 데워졌을 때만 판단)
+    if (has('07') && has('06')) {
+      const lt = avg(S['07']), st = avg(S['06']), tot = lt + st;
+      snap.ltft = lt; snap.stft = st;
+      const lean = tot > 0;
+      const why = lean ? '희박(연료 부족·공기 과다): 진공 누설, PCV, 흡기 호스, 연료 압력 부족 의심' : '농후(연료 과다): 인젝터 누설, 연료 압력 과다, 산소 센서·MAP 센서 의심';
+      const txt = `단기 ${st >= 0 ? '+' : ''}${st.toFixed(1)}% · 장기 ${lt >= 0 ? '+' : ''}${lt.toFixed(1)}%`;
+      if (!warm) add('fuel', 1, `연료 보정 ${txt}`, '엔진이 덜 데워져 판단을 미룹니다');
+      else if (Math.abs(lt) > 20 || Math.abs(tot) > 25) add('fuel', 3, `연료 보정 크게 벗어남 (${txt})`, why, lean ? '오일 캡 흡입력·PCV·흡기 호스 연결부 점검' : '연료 압력·인젝터 점검');
+      else if (Math.abs(lt) > 10 || Math.abs(tot) > 15) add('fuel', 2, `연료 보정 높음 (${txt})`, why, lean ? '오일 캡을 열었을 때 바람 소리·흡입력, 흡기 호스 균열 확인' : '산소 센서·연료 압력 확인');
+      else add('fuel', 0, `연료 보정 정상 (${txt})`);
+    }
+    if (has('0B') && warm && idle) {
+      const map = avg(S['0B']); snap.map = map;
+      if (map > 40) add('fuel', 2, `공회전 흡기압 높음 ${map.toFixed(0)} kPa`, '데워진 공회전에서 보통 25~38 kPa', '진공 누설·스로틀 오염·밸브 상태 점검');
+      else add('fuel', 0, `공회전 흡기압 정상 ${map.toFixed(0)} kPa`);
+    }
+    // 점화·공회전
+    if (idle) {
+      const r = avg(idleRpm), dev = sd(idleRpm); snap.rpm = r; snap.rpmSd = dev;
+      if (dev > 120) add('ign', 3, `공회전 매우 불안정 (±${dev.toFixed(0)} rpm)`, '실화 가능성이 큽니다', '점화플러그·점화코일 상태 확인, 진공 누설 점검');
+      else if (dev > 60) add('ign', 2, `공회전 흔들림 (±${dev.toFixed(0)} rpm)`, '가벼운 실화나 진공 누설이 있을 수 있습니다', '점화플러그·코일·흡기 누설 점검');
+      else add('ign', 0, `공회전 안정 ${r.toFixed(0)} rpm (±${dev.toFixed(0)})`);
+      if (warm && r > 1000) add('ign', 2, `공회전 RPM 높음 ${r.toFixed(0)} rpm`, '데워진 엔진은 보통 650~850 rpm', '공기 누설·스로틀 바디 점검');
+    } else if (!idle) add('ign', 1, '주행 중이라 공회전 판단을 생략했습니다', '', '정차 상태에서 다시 검진하세요');
+    // 배출가스·센서: 산소 센서·촉매
+    if (has('03') && warm && S['03'][0] === 1) add('emis', 2, '엔진이 데워졌는데 개방 루프', '산소 센서 피드백을 쓰지 않고 있습니다', '산소 센서·냉각수 온도 센서 점검');
+    if (has('14') && S['14'].length >= 8 && warm) {
+      const f = S['14'], cross = f.slice(1).filter((v, i) => (v - 0.45) * (f[i] - 0.45) < 0).length;
+      snap.o2cross = cross;
+      if (cross < 2) add('emis', 2, '앞 산소 센서 반응이 느림', `15초 동안 전환 ${cross}회 (정상은 여러 번 오르내림)`, '앞 산소 센서 점검·교체 고려');
+      else add('emis', 0, `앞 산소 센서 정상 (전환 ${cross}회)`);
+      if (has('15') && S['15'].length >= 8) {
+        const r = S['15'], rc = r.slice(1).filter((v, i) => (v - 0.45) * (r[i] - 0.45) < 0).length, amp = Math.max(...r) - Math.min(...r);
+        snap.catRatio = cross ? rc / cross : 0;
+        if (amp > 0.5 && rc >= cross * 0.6) add('emis', 2, '촉매 효율 저하 의심', '뒤 산소 센서가 앞 센서처럼 오르내립니다', '촉매·배기 누설 점검');
+        else add('emis', 0, '촉매 정상 (뒤 산소 센서 안정)');
+      }
+    }
+  }
+  const worst = Math.max(0, ...F.map(f => f.level));
+  snap.level = worst;
+  snap.score = Math.max(0, 100 - F.reduce((s, f) => s + [0, 2, 10, 25][f.level], 0));
+  snap.findings = F;
+  const hist = LS.get(HEALTH_KEY, []); hist.unshift(snap); LS.set(HEALTH_KEY, hist.slice(0, 60));
+  return snap;
+}
+
+// 추세: 최근 검진 값이 예전보다 나빠지는지
+function trendWarnings(hist) {
+  const W = [], run = hist.filter(h => h.running && h.ect >= 75);
+  if (run.length < 3) return W;
+  const now = run[0], prev = run.slice(1, 6);
+  const cmp = (k, lim, msg, act) => {
+    const ps = prev.map(h => h[k]).filter(v => v != null); if (now[k] == null || ps.length < 2) return;
+    const d = now[k] - avg(ps); if (Math.abs(d) >= lim) W.push({ level: 2, title: msg(avg(ps), now[k], d), action: act });
+  };
+  cmp('ltft', 5, (a, b) => `장기 연료 보정이 점점 커짐 (${a.toFixed(1)}% → ${b.toFixed(1)}%)`, '진공 누설이 진행 중일 수 있습니다. 흡기 호스·PCV를 미리 점검하세요');
+  cmp('volt', 0.4, (a, b) => `충전 전압 변화 (${a.toFixed(2)} → ${b.toFixed(2)} V)`, '발전기·배터리 상태를 미리 점검하세요');
+  cmp('rpmSd', 30, (a, b) => `공회전 흔들림 증가 (±${a.toFixed(0)} → ±${b.toFixed(0)} rpm)`, '점화플러그·코일 교체 시기를 앞당기는 것을 고려하세요');
+  cmp('map', 5, (a, b) => `공회전 흡기압 상승 (${a.toFixed(0)} → ${b.toFixed(0)} kPa)`, '진공 누설·스로틀 오염을 미리 점검하세요');
+  return W;
+}
+
+// ---------- 화면 ----------
+function hpRing(score, level) {
+  const c = LEVEL[level].color, f = score / 100;
+  return `<svg class="hr" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.08)" stroke-width="10" fill="none"/>
+    <circle cx="60" cy="60" r="50" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(f * 314).toFixed(1)} 314" transform="rotate(-90 60 60)"/>
+    <text x="60" y="58" text-anchor="middle" fill="#eef0f4" font-size="30" font-weight="800">${score}</text>
+    <text x="60" y="80" text-anchor="middle" fill="${c}" font-size="13" font-weight="700">${LEVEL[level].name}</text></svg>`;
+}
+function todoList() {
+  const car = Car.load(), curKm = Number(car.km) || null, rec = LS.get(MAINT_KEY, {});
+  const last = LS.get(HEALTH_KEY, [])[0];
+  const T = [];
+  if (last) for (const f of last.findings.filter(f => f.level >= 2)) T.push({ level: f.level, title: f.title, sub: f.action || f.detail, src: '검진' });
+  for (const w of trendWarnings(LS.get(HEALTH_KEY, []))) T.push({ level: w.level, title: w.title, sub: w.action, src: '추세' });
+  for (const m of MAINT) {
+    const st = maintStatus(m, rec[m.id], curKm);
+    if (st.level >= 2) T.push({ level: st.level, title: `${m.name} ${st.level === 3 ? '교체 시기 지남' : '교체 시기 다가옴'}`, sub: st.text, src: '정비' });
+  }
+  if (last) for (const f of last.findings.filter(f => f.level === 1 && f.action)) T.push({ level: 1, title: f.title, sub: f.action, src: '검진' });
+  if (!Object.keys(rec).length) T.push({ level: 1, title: '정비 기록을 입력하세요', sub: '엔진오일·점화플러그 등 마지막 교체 시점을 넣으면 교체 시기를 미리 알려 드립니다', src: '정비' });
+  if (!curKm) T.push({ level: 1, title: '현재 주행거리를 입력하세요', sub: '정비 시기를 km로 계산하려면 필요합니다', src: '정비' });
+  return T.sort((a, b) => b.level - a.level);
+}
+function renderHealth() {
+  const hist = LS.get(HEALTH_KEY, []), last = hist[0];
+  // 맨 위 요약
+  $('hTop').innerHTML = last
+    ? `${hpRing(last.score, last.level)}<div class="ht"><b>${last.level === 0 ? '전반적으로 좋습니다' : last.level === 1 ? '큰 문제는 없습니다' : last.level === 2 ? '살펴볼 것이 있습니다' : '점검이 필요합니다'}</b>
+       <span>마지막 검진 ${fmtTime(last.time)}${last.running ? '' : ' · 시동 꺼짐'}</span></div>`
+    : `<div class="empty" style="flex:1">${icon('ok')}아직 검진 기록이 없습니다.<br>시동을 걸고 엔진을 데운 뒤 공회전 상태에서<br>[건강 검진]을 누르세요.</div>`;
+  // 앞으로 점검할 것
+  const T = todoList();
+  $('hTodo').innerHTML = T.length ? T.map(t => `<div class="todo"><span class="dot" style="background:${LEVEL[t.level].color}"></span>
+      <div><b>${t.title}</b><span>${t.sub || ''}</span></div><em>${t.src}</em></div>`).join('')
+    : '<div class="hint">지금은 미리 챙길 것이 없습니다.</div>';
+  // 계통별 상태
+  $('hSys').innerHTML = last ? SYS.map(([k, name, ic]) => {
+    const fs = last.findings.filter(f => f.sys === k); if (!fs.length) return '';
+    const lv = Math.max(...fs.map(f => f.level));
+    return `<div class="sys"><div class="sh">${icon(ic)}<b>${name}</b><span class="badge" style="color:${LEVEL[lv].color}">${LEVEL[lv].name}</span></div>
+      ${fs.map(f => `<div class="fd"><span class="dot" style="background:${LEVEL[f.level].color}"></span><div><b>${f.title}</b>${f.detail ? `<span>${f.detail}</span>` : ''}${f.action && f.level ? `<span class="act">→ ${f.action}</span>` : ''}</div></div>`).join('')}</div>`;
+  }).join('') : '<div class="hint">검진하면 계통별 상태가 여기에 나옵니다.</div>';
+  // 정비 일정
+  const car = Car.load(), curKm = Number(car.km) || null, rec = LS.get(MAINT_KEY, {});
+  $('hKm').value = car.km || '';
+  $('hMaint').innerHTML = MAINT.map(m => {
+    const r = rec[m.id] || {}, st = maintStatus(m, r, curKm), pct = st.p == null ? 0 : Math.min(100, st.p * 100);
+    const iv = [m.km && `${(m.km / 1000).toLocaleString()}천 km`, m.mon && (m.mon % 12 ? `${m.mon}개월` : `${m.mon / 12}년`)].filter(Boolean).join(' 또는 ');
+    return `<details class="mt" data-id="${m.id}"><summary><div class="mh"><b>${m.name}</b><span>${st.text}</span></div>
+        <div class="mbar"><i style="width:${pct}%;background:${st.p == null ? 'var(--muted)' : LEVEL[st.level].color}"></i></div></summary>
+      <div class="mform"><div class="hint">권장 주기: ${iv}</div>
+        <div class="two"><label class="fld"><span>마지막 교체 km</span><input inputmode="numeric" data-k="km" value="${r.km || ''}"></label>
+        <label class="fld"><span>마지막 교체 날짜</span><input type="date" data-k="date" value="${r.date || ''}"></label></div>
+        <div class="two"><button class="btn" data-mt="save">저장</button><button class="btn primary" data-mt="today">오늘 했음</button></div></div></details>`;
+  }).join('');
+  // 검진 기록
+  $('hHist').innerHTML = hist.length ? hist.slice(0, 10).map(h => `<div class="kv"><span>${fmtTime(h.time)}</span><span style="color:${LEVEL[h.level].color}">${h.score}점 · ${LEVEL[h.level].name}${h.ltft != null ? ` · 장기 ${h.ltft.toFixed(1)}%` : ''}${h.volt ? ` · ${h.volt.toFixed(1)}V` : ''}</span></div>`).join('')
+    : '<div class="hint">검진할 때마다 쌓입니다. 3번 이상 쌓이면 나빠지는 추세를 미리 알려 드립니다.</div>';
+  renderHomeHealth();
+}
+function renderHomeHealth() {
+  const last = LS.get(HEALTH_KEY, [])[0], T = todoList().filter(t => t.level >= 2);
+  $('homeHealth').innerHTML = `<div class="hh-l">${last ? hpRing(last.score, last.level) : `<div class="hh-ic">${icon('ok')}</div>`}</div>
+    <div class="hh-r"><b>내 차 건강</b><span>${last ? `${LEVEL[last.level].name} · ${fmtTime(last.time)}` : '아직 검진 전 — 눌러서 검진하기'}</span>
+    ${T.length ? `<em>앞으로 점검할 것 ${T.length}개</em>` : last ? '<em class="ok">미리 챙길 것 없음</em>' : ''}</div>${icon('chev')}`;
+}
+$('homeHealth').onclick = () => { go('health'); renderHealth(); };
+$('btnHealth').onclick = async () => {
+  if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
+  const b = $('btnHealth'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true;
+  const wasAuto = $('autoLive').checked; $('autoLive').checked = false;
+  try {
+    const snap = await healthCheck(t => ($('hProg').textContent = t));
+    $('hProg').textContent = '';
+    log(`건강 검진: ${snap.score}점 (${LEVEL[snap.level].name})`);
+    setReport('health', { time: snap.time, score: snap.score, level: LEVEL[snap.level].name, findings: snap.findings.map(f => `[${LEVEL[f.level].name}] ${f.title}${f.action && f.level ? ' → ' + f.action : ''}`) });
+    renderHealth(); toast(`검진 완료 — ${snap.score}점 (${LEVEL[snap.level].name})`, 3000);
+  } catch (e) { $('hProg').textContent = ''; log('건강 검진 실패: ' + e.message); }
+  finally { delete b.dataset.busy; b.disabled = false; if (wasAuto) $('autoLive').checked = true; }
+};
+$('hKmSave').onclick = () => {
+  const c = Car.load(); c.km = $('hKm').value.replace(/\D/g, ''); Car.save(c); renderCar(); renderHealth(); toast('주행거리를 저장했습니다');
+};
+$('hMaint').addEventListener('click', e => {
+  const b = e.target.closest('[data-mt]'); if (!b) return;
+  const box = b.closest('details'), id = box.dataset.id, rec = LS.get(MAINT_KEY, {}), r = rec[id] || {};
+  if (b.dataset.mt === 'today') {
+    r.date = new Date().toISOString().slice(0, 10);
+    const km = Number(Car.load().km); if (km) r.km = km; else toast('현재 주행거리를 먼저 입력하면 km도 같이 기록됩니다', 3000);
+    addService({ date: r.date, km: r.km || null, item: id, part: '', cost: '', shop: '', memo: '' }); renderService();
+  } else {
+    for (const i of box.querySelectorAll('input')) r[i.dataset.k] = i.dataset.k === 'km' ? Number(i.value.replace(/\D/g, '')) || null : i.value || null;
+  }
+  rec[id] = r; LS.set(MAINT_KEY, rec); renderHealth(); toast('정비 기록을 저장했습니다');
+});
+renderHomeHealth();
+
+
+// ---------- 정비 이력 (언제, 몇 km에서, 무엇을 교환했는지) ----------
+const SVC_KEY = 'obd_service_v1';
+const OTHER = 'other';
+const svcName = e => e.item === OTHER ? (e.part || '기타 부품') : (MAINT.find(m => m.id === e.item)?.name || e.item);
+const fmtDate = d => d ? d.replace(/-/g, '.') : '';
+function agoText(d) {
+  const mo = monthsSince(d); if (mo < 1) return '이번 달'; if (mo < 12) return `${Math.floor(mo)}개월 전`;
+  return `${Math.floor(mo / 12)}년 ${Math.floor(mo % 12)}개월 전`;
+}
+// 정비 일정(마지막 교체 시점)도 같이 갱신
+function syncMaint(e) {
+  if (!MAINT.some(m => m.id === e.item)) return;
+  const rec = LS.get(MAINT_KEY, {}), r = rec[e.item] || {};
+  if (!r.date || e.date >= r.date) { r.date = e.date; if (e.km) r.km = e.km; rec[e.item] = r; LS.set(MAINT_KEY, rec); }
+}
+function addService(e) {
+  const list = LS.get(SVC_KEY, []);
+  list.push({ id: Date.now().toString(36), ...e });
+  list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.km || 0) - (a.km || 0));
+  LS.set(SVC_KEY, list);
+  syncMaint(e);
+  const c = Car.load(); if (e.km && e.km > (Number(c.km) || 0)) { c.km = String(e.km); Car.save(c); }
+}
+function renderService() {
+  const list = LS.get(SVC_KEY, []);
+  $('sItem').innerHTML = MAINT.map(m => `<option value="${m.id}">${m.name}</option>`).join('') + `<option value="${OTHER}">기타 부품·수리</option>`;
+  // 주요 항목 마지막 교환
+  const lastOf = id => list.find(e => e.item === id);
+  const keys = ['oil', 'plug', 'atf', 'brake'];
+  $('svcLast').innerHTML = list.length ? `<div class="lastgrid">${keys.map(k => {
+    const e = lastOf(k), m = MAINT.find(x => x.id === k);
+    return `<div><span>${m.name}</span><b>${e ? `${fmtDate(e.date)}` : '기록 없음'}</b>${e ? `<span>${e.km ? e.km.toLocaleString() + ' km · ' : ''}${agoText(e.date)}</span>` : ''}</div>`;
+  }).join('')}</div>` : '';
+  $('svcList').innerHTML = list.length ? list.map(e => `<div class="svc">
+      <div class="d"><b>${fmtDate(e.date)}</b>${e.km ? e.km.toLocaleString() + ' km' : ''}</div>
+      <div class="c"><b>${svcName(e)}</b>${e.item !== OTHER && e.part ? `<span>${e.part}</span>` : ''}
+        ${e.cost || e.shop ? `<span>${[e.cost && Number(e.cost).toLocaleString() + '원', e.shop].filter(Boolean).join(' · ')}</span>` : ''}${e.memo ? `<span>${e.memo}</span>` : ''}</div>
+      <button class="del" data-svc-del="${e.id}">삭제</button></div>`).join('')
+    : `<div class="empty">${icon('list')}엔진오일, 점화플러그, 교체한 센서 등을<br>[기록 추가]로 남겨 두세요.<br>정비 일정과 건강 화면에 자동으로 반영됩니다.</div>`;
+}
+$('svcAdd').onclick = () => {
+  $('svcForm').hidden = false;
+  $('sDate').value = new Date().toISOString().slice(0, 10);
+  $('sKm').value = Car.load().km || '';
+  for (const id of ['sPart', 'sCost', 'sShop', 'sMemo']) $(id).value = '';
+  $('sItem').value = 'oil';
+  $('svcForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('svcCancel').onclick = () => ($('svcForm').hidden = true);
+$('svcSave').onclick = () => {
+  const e = { date: $('sDate').value, km: Number($('sKm').value.replace(/\D/g, '')) || null, item: $('sItem').value,
+    part: $('sPart').value.trim(), cost: $('sCost').value.replace(/\D/g, ''), shop: $('sShop').value.trim(), memo: $('sMemo').value.trim() };
+  if (!e.date) { toast('날짜를 입력하세요'); return; }
+  if (e.item === OTHER && !e.part) { toast('기타 항목은 부품 이름을 입력하세요'); return; }
+  addService(e);
+  $('svcForm').hidden = true;
+  renderService(); renderCar(); renderHomeHealth();
+  toast(`${svcName(e)} 기록을 저장했습니다`);
+};
+$('svcList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-svc-del]'); if (!b || !confirm('이 정비 기록을 지울까요?')) return;
+  LS.set(SVC_KEY, LS.get(SVC_KEY, []).filter(e => e.id !== b.dataset.svcDel));
+  renderService();
+});
+renderService();
 
 setConnected(false);
 renderHistory();
