@@ -341,6 +341,29 @@
   .sco { text-align:left; border:2px solid transparent; background:var(--card2); color:var(--text); border-radius:14px; padding:12px 14px; }
   .sco b { display:block; font-size:15px; } .sco span { display:block; font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.45; }
   .sco.on { border-color:#10b981; background:rgba(16,185,129,.12); }
+  .dtool { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:10px; padding:6px 9px; font-size:12.5px; }
+  .dtool svg { font-size:14px; }
+  .editbar { display:flex; align-items:center; gap:6px; padding:9px 12px; border-radius:12px; margin-bottom:10px; background:rgba(59,130,246,.14); font-size:13px; }
+  .editbar[hidden] { display:none; }
+  .editing .mini, .editing .spark { outline:2px dashed rgba(96,165,250,.7); outline-offset:-2px; cursor:pointer; }
+  .trip { grid-template-columns:repeat(3,1fr); }
+  .tripc .trip div { background:var(--card2); }
+  .acc { text-align:center; padding:8px 0 12px; }
+  .acc b { display:block; font-size:44px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .acc span { font-size:13px; color:var(--muted); }
+  .acc.run b { color:var(--warn); } .acc.done b { color:var(--ok); }
+  .pk { display:flex; justify-content:space-between; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; color:var(--text); padding:11px 4px; font-size:14px; }
+  .pk span { color:var(--muted); font-size:12px; }
+  .hud { position:fixed; inset:0; z-index:40; background:#000; color:#4ade80; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .hud[hidden] { display:none; }
+  .hud-in { text-align:center; width:100%; }
+  .hud-in.flip { transform:scaleX(-1); }
+  .hud-spd { font-size:38vw; font-weight:800; line-height:.9; font-variant-numeric:tabular-nums; }
+  .hud-u { font-size:6vw; opacity:.7; }
+  .hud-bar { height:3vh; margin:4vh 8vw 2vh; border-radius:2vh; background:#0a2a14; overflow:hidden; } .hud-bar i { display:block; height:100%; background:#4ade80; width:0; transition:width .3s; }
+  .hud-sub { display:flex; justify-content:space-around; font-size:6vw; font-variant-numeric:tabular-nums; }
+  .hud-btns { position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; gap:10px; }
+  .hud-btns button { border:1px solid #14532d; background:#052e16; color:#86efac; border-radius:20px; padding:9px 16px; font-size:14px; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -381,6 +404,7 @@
   <symbol id="t-list" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="17" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 3h6v3H9z" fill="currentColor"/><path d="M7.5 11l1.5 1.5 2.5-2.5M14 11.3h3M7.5 16.5l1.5 1.5 2.5-2.5M14 16.8h3"/></symbol>
   <symbol id="t-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6v6.9M9.5 11.3 2.8 10M14.5 11.3 21.2 10"/><circle cx="19.5" cy="4.5" r="2.6" fill="#f43f5e" stroke="var(--card)" stroke-width="1.4"/></symbol>
   <symbol id="t-export" viewBox="0 0 24 24"><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5" fill="currentColor" fill-opacity=".18"/><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5M13.5 3v5h5v4M13.5 3l5 5M8 12h5M8 15.5h3"/><path d="M15 18h7M19 15l3 3-3 3"/></symbol>
+  <symbol id="t-data" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M7 16v-3M11 16V8M15 16v-5M19 16v-2" stroke-width="2.2"/><path d="M5 6.5h4" stroke-width="1.6"/></symbol>
   <symbol id="t-scan" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="16" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M6.5 7.5h6M6.5 11h4M6.5 14.5h3"/><circle cx="16" cy="15.5" r="4" fill="var(--card)"/><circle cx="16" cy="15.5" r="4"/><path d="M19 18.5l2.5 2.5" stroke-width="2.2"/></symbol>
   <symbol id="t-carinfo" viewBox="0 0 24 24"><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5" fill="currentColor" fill-opacity=".18"/><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5M7.5 16h7M4.5 11.5h13"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="15.5" cy="16.5" r="1.8"/><circle cx="19" cy="5" r="3.2" fill="var(--card)"/><path d="M19 3.7v.1M19 5.2v1.6" stroke-width="1.6"/><circle cx="19" cy="5" r="3.2" stroke-width="1.3"/></symbol>
   <symbol id="t-sim" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M8 21h8M12 17v4"/><path d="M6 13.5h1.3l1.5-2.8 2 5 1.7-3.2 1.2 1H18" stroke-width="1.6"/></symbol>
@@ -424,7 +448,7 @@
   <div class="tiles">
     <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#t-health"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
     <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#t-cel"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
-    <button class="tile scan" id="tileScan" disabled><span class="ic"><svg><use href="#t-scan"/></svg></span>전체 스캔<span class="desc">모든 정보 읽기</span></button>
+    <button class="tile scan" id="tileLive" disabled><span class="ic"><svg><use href="#t-data"/></svg></span>실시간 데이터<span class="desc">센서 값 전체</span></button>
     <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#t-list"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
     <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#t-wheel"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
     <button class="tile car" id="tileCar"><span class="ic"><svg><use href="#t-carinfo"/></svg></span>내 차 정보<span class="desc">차량·정비 이력</span></button>
@@ -518,40 +542,68 @@
 <div class="page" data-page="dash">
   <div class="dhead">
     <div class="st" id="dState">어댑터를 연결하면 자동으로 표시됩니다</div>
+    <button class="dtool" id="dEdit" title="계기 바꾸기"><svg><use href="#i-list"/></svg>편집</button>
+    <button class="dtool" id="dHud" title="앞유리 투영"><svg><use href="#t-speedo"/></svg>HUD</button>
   </div>
   <div class="dwarn" id="dWarn"><svg><use href="#i-alert"/></svg><span id="dWarnTxt"></span></div>
+  <div class="editbar" id="editBar" hidden>편집 중 — 바꿀 계기나 그래프를 누르세요 <button class="linkbtn" id="dReset" style="display:inline;padding:0 6px">기본값</button><button class="btn primary" id="dEditDone" style="padding:6px 12px;margin-left:auto">완료</button></div>
 
   <div class="big">
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialSpeed"></svg><div class="num" id="vSpeed">-</div><div class="unit">km/h</div><div class="lab">속도</div></div>
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialRpm"></svg><div class="num" id="vRpm">-</div><div class="unit">rpm</div><div class="lab">엔진 회전수</div></div>
   </div>
 
-  <div class="minis">
-    <div class="mini" id="mEct"><div class="n"><svg><use href="#i-temp"/></svg>냉각수</div><div class="v">-<small>℃</small></div></div>
-    <div class="mini" id="mMap"><div class="n"><svg><use href="#i-wind"/></svg>MAP</div><div class="v">-<small>kPa</small></div></div>
-    <div class="mini" id="mLoad"><div class="n"><svg><use href="#i-load"/></svg>부하</div><div class="v">-<small>%</small></div></div>
-    <div class="mini" id="mStft"><div class="n"><svg><use href="#i-fuel"/></svg>단기 트림</div><div class="v">-<small>%</small></div></div>
-    <div class="mini" id="mLtft"><div class="n"><svg><use href="#i-fuel"/></svg>장기 트림</div><div class="v">-<small>%</small></div></div>
-    <div class="mini" id="mVolt"><div class="n"><svg><use href="#i-bolt"/></svg>전압</div><div class="v">-<small>V</small></div></div>
-  </div>
+  <div class="minis" id="minis"></div>
 
   <div class="card">
     <h2><svg><use href="#i-load"/></svg>최근 60초 흐름<span class="act hint" style="font-weight:400;font-size:11.5px">노란 선 = 증상 표시</span></h2>
-    <div class="spark"><div class="h"><span>MAP 흡기압 (kPa)</span><b id="sMap">-</b></div><canvas id="cMap"></canvas></div>
-    <div class="spark"><div class="h"><span>단기 연료 트림 (%)</span><b id="sStft">-</b></div><canvas id="cStft"></canvas></div>
-    <div class="spark"><div class="h"><span>엔진 회전수 (rpm)</span><b id="sRpm">-</b></div><canvas id="cRpm"></canvas></div>
+    <div id="sparks"></div>
   </div>
 
-  <div class="trip">
-    <div><span>주행 시간</span><b id="tTime">0:00</b></div>
-    <div><span>거리</span><b id="tDist">0.0 km</b></div>
-    <div><span>평균 속도</span><b id="tAvg">0 km/h</b></div>
+  <div class="card tripc">
+    <h2><svg><use href="#i-fuel"/></svg>트립 컴퓨터<span class="act"><button class="linkbtn" id="tReset" style="padding:0">초기화</button></span></h2>
+    <div class="trip">
+      <div><span>주행 시간</span><b id="tTime">0:00</b></div>
+      <div><span>거리</span><b id="tDist">0.0 km</b></div>
+      <div><span>평균 속도</span><b id="tAvg">0 km/h</b></div>
+      <div><span id="tInstL">순간 연비</span><b id="tInst">-</b></div>
+      <div><span>평균 연비</span><b id="tFuelAvg">-</b></div>
+      <div><span>사용 연료</span><b id="tFuel">0.00 L</b></div>
+    </div>
+    <div class="hint" id="tNote" style="margin-top:6px">연비는 흡기압·RPM·흡기 온도로 계산한 추정값입니다 (배기량 <span id="tDisp">2.0</span> L 기준).</div>
+  </div>
+
+  <div class="card">
+    <h2><svg><use href="#i-clock"/></svg>가속 측정 <span class="hint" style="font-weight:400;font-size:12px">0→60 · 0→100 km/h</span></h2>
+    <div class="acc" id="accBox"><b id="accTime">0.00</b><span id="accMsg">안전한 곳에서 정차한 뒤 [측정 준비]를 누르고 출발하세요</span></div>
+    <div class="two"><button class="btn primary" id="accGo" disabled>측정 준비</button><button class="btn" id="accCancel" disabled>취소</button></div>
+    <div id="accList"></div>
+    <div class="hint" style="margin-top:6px">어댑터 응답 속도 때문에 ±0.3초 정도 오차가 있습니다. 공공 도로에서는 하지 마세요.</div>
   </div>
 
   <div class="dbtns">
     <button class="btn" id="dRec" disabled><svg><use href="#i-rec"/></svg><span>기록 시작</span></button>
     <button class="btn" id="dMark" disabled><svg><use href="#i-flag"/></svg>지금 증상 있음</button>
   </div>
+</div>
+
+<!-- 계기 고르기 -->
+<div class="sheet" id="pick" hidden>
+  <div class="sheet-box">
+    <div class="sheet-h"><div><b id="pickTitle">계기 고르기</b><span>이 차가 지원하는 값</span></div><button class="x" id="pickClose">✕</button></div>
+    <input class="search" id="pickQ" placeholder="이름으로 찾기">
+    <div id="pickList" style="overflow:auto;flex:1"></div>
+  </div>
+</div>
+
+<!-- HUD (앞유리 투영) -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-in" id="hudIn">
+    <div class="hud-spd" id="hudSpd">0</div><div class="hud-u">km/h</div>
+    <div class="hud-bar"><i id="hudRpm"></i></div>
+    <div class="hud-sub"><span id="hudRpmT">0 rpm</span><span id="hudEct">-℃</span><span id="hudFuel">-</span></div>
+  </div>
+  <div class="hud-btns"><button id="hudFlip">좌우 반전</button><button id="hudClose">닫기</button></div>
 </div>
 
 <!-- 진단 -->
@@ -1178,7 +1230,8 @@ function setConnected(on) {
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
-  for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan', 'tileScan']) $(id).disabled = !on;
+  for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan', 'tileLive', 'accGo']) $(id).disabled = !on;
+  if (!on && typeof Acc !== 'undefined') Acc.state = null;
   if (!on && Dash.on) dashStop();
   if (on) dashStart();
 }
@@ -1751,9 +1804,14 @@ function dashWarn(key, cond, msg) {
 // 값 한 묶음을 받아 화면 갱신
 function dashFeed(o) {
   const t = performance.now() / 1000;
+  o.volt = Dash.lastVolt ?? '';
+  const lh = fuelLh(o); o.lh = lh ?? '';
   if (Dash.trip) {
     const dt = Dash.trip.last ? t - Dash.trip.last : 0;
-    if (dt > 0 && dt < 5 && o.speed !== '') Dash.trip.dist += o.speed * dt / 3600;
+    if (dt > 0 && dt < 5) {
+      if (o.speed !== '') Dash.trip.dist += o.speed * dt / 3600;
+      if (lh != null) Dash.trip.fuel += lh * dt / 3600;
+    }
     Dash.trip.last = t;
   }
   Dash.hist.push({ t, ...o });
@@ -1763,31 +1821,32 @@ function dashFeed(o) {
   $('vRpm').textContent = o.rpm === '' ? '-' : o.rpm;
   drawDial('dialSpeed', o.speed, 200, { steps: 10, major: 2, label: v => v });
   drawDial('dialRpm', o.rpm, 7000, { steps: 14, major: 2, red: 6000, label: v => v / 1000, color: '#38bdf8' });
-  const tr = v => (v === '' ? '' : (v > 0 ? '+' : '') + v);
-  setMini('mEct', o.ect, '℃', o.ect > 112 ? 'bad' : o.ect > 105 ? 'warn' : o.ect >= 80 ? 'good' : '');
-  setMini('mMap', o.map, 'kPa');
-  setMini('mLoad', o.load, '%');
-  setMini('mStft', tr(o.stft), '%', Math.abs(o.stft) > 20 ? 'bad' : Math.abs(o.stft) > 10 ? 'warn' : '');
-  setMini('mLtft', tr(o.ltft), '%', Math.abs(o.ltft) > 20 ? 'bad' : Math.abs(o.ltft) > 10 ? 'warn' : '');
-  const vv = Dash.lastVolt;
-  setMini('mVolt', vv == null ? '' : vv.toFixed(1), 'V', vv == null ? '' : vv < 12 || vv > 15.3 ? 'bad' : vv < 13 ? 'warn' : 'good');
-  $('sMap').textContent = o.map === '' ? '-' : o.map;
-  $('sStft').textContent = o.stft === '' ? '-' : tr(o.stft);
-  $('sRpm').textContent = o.rpm === '' ? '-' : o.rpm;
-  drawSpark('cMap', 'map', 0, 105, '#60a5fa');
-  drawSpark('cStft', 'stft', -25, 25, '#4ade80', 0);
-  drawSpark('cRpm', 'rpm', 0, 7000, '#38bdf8');
+  const L = dashLayout();
+  L.minis.forEach((pid, i) => { const v = o[dKey(pid)]; setMini('mini_' + i, dFmt(pid, v), PID_MAP[pid]?.[3] || '', v === '' || v == null ? '' : dClass(pid, v)); });
+  L.sparks.forEach((pid, i) => {
+    const v = o[dKey(pid)], [lo, hi] = dRange(pid), centered = ['06', '07', '08', '09', '2D'].includes(pid);
+    $('sv_' + i).textContent = dFmt(pid, v);
+    drawSpark('spk_' + i, dKey(pid), lo, hi, ['#60a5fa', '#4ade80', '#38bdf8'][i], centered ? 0 : null);
+  });
   if (Dash.trip) {
-    const sec = (Date.now() - Dash.trip.start) / 1000, z = n => String(n).padStart(2, '0');
+    const tr = Dash.trip, sec = (Date.now() - tr.start) / 1000, z = n => String(n).padStart(2, '0');
     $('tTime').textContent = sec >= 3600 ? `${Math.floor(sec / 3600)}:${z(Math.floor(sec / 60) % 60)}:${z(Math.floor(sec % 60))}` : `${Math.floor(sec / 60)}:${z(Math.floor(sec % 60))}`;
-    $('tDist').textContent = Dash.trip.dist.toFixed(1) + ' km';
-    $('tAvg').textContent = (sec > 5 ? Math.round(Dash.trip.dist / (sec / 3600)) : 0) + ' km/h';
+    $('tDist').textContent = tr.dist.toFixed(1) + ' km';
+    $('tAvg').textContent = (sec > 5 ? Math.round(tr.dist / (sec / 3600)) : 0) + ' km/h';
+    if (lh != null) {
+      if (o.speed > 3) { $('tInstL').textContent = '순간 연비'; $('tInst').textContent = lh > 0.05 ? (o.speed / lh).toFixed(1) + ' km/L' : '연료 차단'; }
+      else { $('tInstL').textContent = '공회전 소비'; $('tInst').textContent = lh.toFixed(2) + ' L/h'; }
+    }
+    $('tFuelAvg').textContent = tr.dist > 0.2 && tr.fuel > 0.01 ? (tr.dist / tr.fuel).toFixed(1) + ' km/L' : '-';
+    $('tFuel').textContent = tr.fuel.toFixed(2) + ' L';
   }
-  // 경고: 과열, 전압 이상, 연료 트림 크게 벗어남, 경고등
+  if (!$('hud').hidden) hudFeed(o, lh);
+  // 경고: 과열, 전압 이상, 연료 트림 크게 벗어남
+  const vv = Dash.lastVolt, tr2 = v => (v === '' ? '' : (v > 0 ? '+' : '') + v);
   const w = [
     dashWarn('ect', o.ect > 112, `과열 주의 — 냉각수 ${o.ect}℃`),
     dashWarn('volt', vv != null && (vv < 12 || vv > 15.3), `전압 이상 — ${vv?.toFixed(1)} V`),
-    dashWarn('stft', Math.abs(o.stft) > 20, `연료 트림 ${tr(o.stft)}% — 공기 누설·센서 이상 의심`),
+    dashWarn('stft', Math.abs(o.stft) > 20, `연료 트림 ${tr2(o.stft)}% — 공기 누설·센서 이상 의심`),
   ].filter(Boolean);
   const was = $('dWarn').classList.contains('on');
   $('dWarn').classList.toggle('on', w.length > 0);
@@ -1800,6 +1859,17 @@ async function readFrame() {
     try { const d = OBD.pid(await elm.send('01' + pid, 1500), pid); o[key] = d && d.length ? calc(d) : ''; }
     catch (e) { o[key] = ''; }
   }
+  // 편집으로 고른 추가 값
+  const L = dashLayout(), extra = [...new Set([...L.minis, ...L.sparks])].filter(p => !KEY_OF[p] && p !== '42' && PID_MAP[p]);
+  if (Dash.frame % 5 === 0 && !extra.includes('0F') && (!Live.sup || Live.sup.has('0F'))) extra.push('0F'); // 연비 계산용 흡기 온도
+  for (const pid of extra) {
+    try {
+      const d = OBD.pid(await elm.send('01' + pid, 1500), pid), P = PID_MAP[pid];
+      const v = d && d.length ? P[4](d[0], d[1] ?? 0, d[2] ?? 0, d[3] ?? 0) : '';
+      o['p' + pid] = typeof v === 'number' ? +v.toFixed(P[5] ?? 0) : '';
+      if (pid === '0F' && o.p0F !== '') Dash.iat = o.p0F;
+    } catch (e) { o['p' + pid] = ''; }
+  }
   return o;
 }
 async function readVolt() {
@@ -1808,6 +1878,12 @@ async function readVolt() {
 const dashVisible = () => document.querySelector('.page[data-page="dash"]').classList.contains('on') && document.visibilityState === 'visible';
 async function dashLoop() {
   while (Dash.on && !recording && elm) {
+    if (Acc.state) { // 가속 측정 중: 속도만 최대한 빠르게
+      const t1 = performance.now(); let v = null;
+      try { const d = OBD.pid(await elm.send('010D', 1500), '0D'); if (d && d.length) v = d[0]; } catch (e) {}
+      if (v != null) { accFeed(v, (t1 + performance.now()) / 2); $('vSpeed').textContent = v; }
+      continue;
+    }
     if (!dashVisible()) { await sleep(500); continue; } // 대시보드를 볼 때만 읽는다
     if (Dash.frame++ % 10 === 0) await readVolt();
     dashFeed(await readFrame());
@@ -1818,7 +1894,7 @@ async function dashLoop() {
 }
 async function dashStart() {
   if (Dash.on) return;
-  Dash.on = true; Dash.hist = []; Dash.marks = []; Dash.trip = { start: Date.now(), dist: 0, last: null };
+  Dash.on = true; Dash.hist = []; Dash.marks = []; Dash.trip = { start: Date.now(), dist: 0, fuel: 0, last: null };
   $('dState').innerHTML = '<b>실시간 표시 중</b> · 화면이 꺼지지 않습니다';
   try { Dash.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
   dashLoop();
@@ -1944,7 +2020,7 @@ $('btnCarSave').onclick = () => {
 };
 $('tileCar').onclick = () => go('car');
 $('goDash').onclick = () => go('dash');
-$('tileScan').onclick = () => { go('diag'); $('btnScan').click(); };
+$('tileLive').onclick = () => { go('live'); $('btnLive').onclick(); };
 document.querySelectorAll('[data-go-btn]').forEach(b => (b.onclick = () => go(b.dataset.goBtn)));
 renderCar();
 
@@ -2794,6 +2870,146 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('online', () => { if (UP.cfg().auto) uploadAll(); });
 renderUp();
 setTimeout(() => { if (UP.cfg().auto) uploadAll(); }, 5000);
+
+// ---------- 대시보드 편집·연비·HUD·가속 측정 ----------
+const DASH_KEY = 'obd_dash_v1';
+const DASH_DEF = { minis: ['05', '0B', '04', '06', '07', '42'], sparks: ['0B', '06', '0C'] };
+const KEY_OF = Object.fromEntries(REC_PIDS.map(p => [p[0], p[1]]));
+const dKey = pid => (pid === '42' ? 'volt' : KEY_OF[pid] || 'p' + pid);
+const SHORT = { '05': '냉각수', '0B': 'MAP', '04': '부하', '06': '단기 트림', '07': '장기 트림', '42': '전압', '0F': '흡기 온도', '11': '스로틀', '0E': '점화 시기', '33': '대기압', '0C': 'RPM', '0D': '속도', '46': '외기 온도', '3C': '촉매 온도', '15': '뒤 산소 센서', '14': '앞 산소 센서', '34': '앞 산소 λ', '43': '절대 부하', '2F': '연료 잔량', '5C': '오일 온도' };
+function dashLayout() {
+  const v = LS.get(DASH_KEY, null);
+  return v && v.minis?.length === 6 && v.sparks?.length === 3 ? v : JSON.parse(JSON.stringify(DASH_DEF));
+}
+function dFmt(pid, v) {
+  if (v === '' || v == null) return '-';
+  if (pid === '42') return Number(v).toFixed(1);
+  if (['06', '07', '08', '09'].includes(pid)) return (v > 0 ? '+' : '') + v;
+  return v;
+}
+function dClass(pid, v) {
+  if (pid === '05') return v > 112 ? 'bad' : v > 105 ? 'warn' : v >= 80 ? 'good' : '';
+  if (['06', '07', '08', '09'].includes(pid)) return Math.abs(v) > 20 ? 'bad' : Math.abs(v) > 10 ? 'warn' : '';
+  if (pid === '42') return v < 12 || v > 15.3 ? 'bad' : v < 13 ? 'warn' : 'good';
+  const g = GAUGE[pid]; return g?.bad?.(v) ? 'bad' : g?.warn?.(v) ? 'warn' : '';
+}
+function dRange(pid) {
+  const g = GAUGE[pid], P = PID_MAP[pid];
+  if (g) return [g.min, g.max];
+  if (P && P[6] != null) return [P[6], P[7]];
+  const vs = Dash.hist.map(h => h[dKey(pid)]).filter(x => typeof x === 'number');
+  return vs.length ? [Math.min(...vs) - 1, Math.max(...vs) + 1] : [0, 100];
+}
+function renderDashLayout() {
+  const L = dashLayout(), lab = pid => SHORT[pid] || PID_MAP[pid]?.[1] || pid, ic = pid => icon(CAT_IC[PID_MAP[pid]?.[2]] || 'gauge');
+  $('minis').innerHTML = L.minis.map((pid, i) => `<div class="mini" id="mini_${i}" data-slot="m${i}"><div class="n">${ic(pid)}${lab(pid)}</div><div class="v">-<small>${PID_MAP[pid]?.[3] || ''}</small></div></div>`).join('');
+  $('sparks').innerHTML = L.sparks.map((pid, i) => `<div class="spark" data-slot="s${i}"><div class="h"><span>${PID_MAP[pid]?.[1] || pid}${PID_MAP[pid]?.[3] ? ` (${PID_MAP[pid][3]})` : ''}</span><b id="sv_${i}">-</b></div><canvas id="spk_${i}"></canvas></div>`).join('');
+}
+// 편집: 계기나 그래프를 눌러 다른 값으로 바꾸기
+let pickSlot = null;
+$('dEdit').onclick = () => { const on = !$('editBar').hidden; $('editBar').hidden = on; document.querySelector('.page[data-page="dash"]').classList.toggle('editing', !on); };
+$('dEditDone').onclick = () => { $('editBar').hidden = true; document.querySelector('.page[data-page="dash"]').classList.remove('editing'); };
+$('dReset').onclick = () => { LS.set(DASH_KEY, DASH_DEF); renderDashLayout(); toast('기본 계기로 되돌렸습니다'); };
+document.querySelector('.page[data-page="dash"]').addEventListener('click', async e => {
+  if ($('editBar').hidden) return;
+  const el = e.target.closest('[data-slot]'); if (!el) return;
+  pickSlot = el.dataset.slot;
+  $('pickTitle').textContent = pickSlot[0] === 'm' ? '계기 바꾸기' : '그래프 바꾸기';
+  if (!Live.sup && elm && !$('dRec').disabled) { $('pickList').innerHTML = '<div class="hint" style="padding:12px">지원하는 값을 찾는 중…</div>'; $('pick').hidden = false; Live.sup = await discoverPids(); }
+  $('pickQ').value = ''; renderPick(); $('pick').hidden = false;
+});
+function renderPick() {
+  const q = $('pickQ').value.trim(), L = dashLayout(), cur = pickSlot[0] === 'm' ? L.minis[+pickSlot.slice(1)] : L.sparks[+pickSlot.slice(1)];
+  const list = PIDS.filter(p => p[3] && (!Live.sup || Live.sup.has(p[0])) && (!q || p[1].includes(q)));
+  $('pickList').innerHTML = list.map(p => `<button class="pk" data-pid="${p[0]}"${p[0] === cur ? ' style="color:var(--accent2);font-weight:700"' : ''}>${p[1]}<span>${p[2]} · ${p[3]}</span></button>`).join('') || '<div class="hint" style="padding:12px">값이 없습니다. 어댑터를 연결해 보세요.</div>';
+}
+$('pickQ').oninput = renderPick;
+$('pickClose').onclick = () => ($('pick').hidden = true);
+$('pick').onclick = e => { if (e.target.id === 'pick') $('pick').hidden = true; };
+$('pickList').onclick = e => {
+  const b = e.target.closest('[data-pid]'); if (!b) return;
+  const L = dashLayout(), i = +pickSlot.slice(1);
+  (pickSlot[0] === 'm' ? L.minis : L.sparks)[i] = b.dataset.pid;
+  LS.set(DASH_KEY, L); renderDashLayout(); $('pick').hidden = true;
+  toast(`${PID_MAP[b.dataset.pid][1]}(으)로 바꿨습니다`);
+};
+
+// 연비 추정 (MAF 센서가 없는 차: 흡기압·RPM·흡기 온도로 공기량 계산)
+function engineLiters() {
+  const c = Car.load(), m = `${c.engine || ''} ${c.sub || ''} ${c.name || ''}`.match(/(\d\.\d)/);
+  return m ? parseFloat(m[1]) : 2.0;
+}
+function fuelLh(o) {
+  if (o.rpm === '' || o.map === '' || o.rpm == null || o.map == null) return null;
+  if (o.rpm < 400) return 0;
+  if (o.speed > 10 && o.rpm > 1100 && o.map < 25 && (o.tps === '' || o.tps < 15)) return 0; // 감속 연료 차단
+  const T = (Dash.iat ?? 30) + 273.15, disp = engineLiters() / 1000;
+  const air = o.map * 1000 * disp * (o.rpm / 120) * 0.85 / (287 * T) * 1000; // g/s
+  const trim = 1 + ((+o.stft || 0) + (+o.ltft || 0)) / 100;
+  return air / 14.7 * trim * 3600 / 745; // L/h
+}
+$('tReset').onclick = () => { Dash.trip = { start: Date.now(), dist: 0, fuel: 0, last: null }; toast('트립을 초기화했습니다'); };
+
+// HUD: 앞유리에 비치도록 좌우 반전, 큰 글씨
+function hudFeed(o, lh) {
+  $('hudSpd').textContent = o.speed === '' ? '-' : o.speed;
+  $('hudRpm').style.width = Math.min(100, (o.rpm || 0) / 70) + '%';
+  $('hudRpmT').textContent = (o.rpm || 0) + ' rpm';
+  $('hudEct').textContent = (o.ect === '' ? '-' : o.ect) + '℃';
+  $('hudFuel').textContent = lh == null ? '-' : o.speed > 3 ? (lh > 0.05 ? (o.speed / lh).toFixed(1) + ' km/L' : '연료 차단') : lh.toFixed(1) + ' L/h';
+}
+$('dHud').onclick = () => {
+  $('hud').hidden = false; $('hudIn').classList.toggle('flip', LS.get('obd_hud_flip', true));
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!Dash.on && elm) dashStart();
+};
+$('hudFlip').onclick = () => { const f = !$('hudIn').classList.contains('flip'); $('hudIn').classList.toggle('flip', f); LS.set('obd_hud_flip', f); };
+$('hudClose').onclick = () => { $('hud').hidden = true; if (document.fullscreenElement) document.exitFullscreen?.(); };
+
+// 가속 측정 (0→60, 0→100 km/h)
+const ACC_KEY = 'obd_accel_v1';
+const Acc = { state: null };
+function accUi(msg, time, cls = '') {
+  if (msg != null) $('accMsg').textContent = msg;
+  if (time != null) $('accTime').textContent = time;
+  $('accBox').className = 'acc ' + cls;
+  $('accGo').disabled = !!Acc.state || $('dRec').disabled;
+  $('accCancel').disabled = !Acc.state;
+}
+function renderAcc() {
+  const L = LS.get(ACC_KEY, []);
+  $('accList').innerHTML = L.length ? L.slice(0, 5).map(r => `<div class="kv"><span>${fmtTime(r.time)}</span><span>0→60 <b>${r.t60 ? r.t60.toFixed(2) + '초' : '-'}</b> · 0→100 <b>${r.t100 ? r.t100.toFixed(2) + '초' : '-'}</b></span></div>`).join('') : '';
+}
+$('accGo').onclick = () => {
+  if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
+  if (!Dash.on) dashStart();
+  Acc.state = 'arm'; Acc.prev = null; Acc.t60 = null;
+  accUi('완전히 정차하세요…', '0.00');
+};
+$('accCancel').onclick = () => { Acc.state = null; accUi('취소했습니다', '0.00'); };
+function accFeed(v, tm) {
+  const s = Acc;
+  if (s.state === 'arm') { if (v === 0) { s.state = 'ready'; s.zero = tm; navigator.vibrate?.(150); accUi('준비 완료 — 출발하세요!', '0.00', 'run'); } else accUi(`완전히 정차하세요 (지금 ${v} km/h)`); return; }
+  if (s.state === 'ready') {
+    if (v === 0) { s.zero = tm; return; }
+    s.state = 'run'; s.t0 = (s.zero + tm) / 2; s.prev = { v: 0, t: s.t0 };
+  }
+  if (s.state === 'run') {
+    const el = (tm - s.t0) / 1000, cross = lim => s.prev.v < lim && v >= lim ? (s.prev.t + (tm - s.prev.t) * (lim - s.prev.v) / (v - s.prev.v) - s.t0) / 1000 : null;
+    const c60 = cross(60); if (c60 != null) { s.t60 = c60; navigator.vibrate?.(80); }
+    const c100 = cross(100);
+    accUi(`${v} km/h${s.t60 ? ` · 0→60 ${s.t60.toFixed(2)}초` : ''}`, el.toFixed(2), 'run');
+    if (c100 != null || el > 40 || v < s.prev.v - 8) {
+      const ok = c100 != null;
+      if (s.t60 || ok) { const L = LS.get(ACC_KEY, []); L.unshift({ time: new Date().toISOString(), t60: s.t60, t100: ok ? c100 : null }); LS.set(ACC_KEY, L.slice(0, 30)); renderAcc(); }
+      accUi(ok ? `0→100 km/h ${c100.toFixed(2)}초${s.t60 ? ` · 0→60 ${s.t60.toFixed(2)}초` : ''}` : '측정 중단 (속도가 줄었거나 시간이 너무 김)', ok ? c100.toFixed(2) : el.toFixed(2), ok ? 'done' : '');
+      s.state = null; accUi(); return;
+    }
+    s.prev = { v, t: tm };
+  }
+}
+renderDashLayout(); renderAcc();
+$('tDisp').textContent = engineLiters().toFixed(1);
 
 setConnected(false);
 renderHistory();
