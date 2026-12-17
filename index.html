@@ -41,6 +41,7 @@
   .conn .info span { font-size:12.5px; color:var(--muted); }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:11px 16px; font-size:14.5px; font-weight:600; border:0; border-radius:12px; background:var(--card2); color:var(--text); }
   .btn.primary { background:var(--accent); color:#fff; }
+  .btn.danger { background:rgba(239,68,68,.15); color:#f87171; }
   .btn svg { font-size:17px; }
   .btn:disabled, .tile:disabled { opacity:.38; }
   .btn:active, .tile:active { transform:scale(.97); }
@@ -368,6 +369,8 @@
     <h2><svg><use href="#i-engine"/></svg>고장코드<span class="act"><button class="btn" data-proxy="btnDtc"><svg><use href="#i-refresh"/></svg>읽기</button></span></h2>
     <div id="dtcBox" hidden><div id="dtc"></div></div>
     <div class="empty" id="dtcEmpty"><svg><use href="#i-engine"/></svg>[읽기]를 누르면 확정·대기·영구 코드를<br>설명과 함께 보여 줍니다.</div>
+    <button class="btn danger" data-proxy="btnClear" style="width:100%;margin-top:12px"><svg><use href="#i-trash"/></svg>고장코드 삭제</button>
+    <div class="hint" style="margin-top:6px;text-align:center">시동 OFF · 키 ON 상태에서 누르세요. 영구 코드는 지워지지 않습니다.</div>
   </div>
   <div class="card">
     <h2><svg><use href="#i-check"/></svg>모니터 준비 상태<span class="act"><button class="btn" data-proxy="btnMon"><svg><use href="#i-refresh"/></svg>확인</button></span></h2>
@@ -817,7 +820,11 @@ $('btnClear').onclick = async () => {
   try {
     const r = await elm.send('04', 6000);
     log(/44/.test(r) ? '고장코드를 삭제했습니다.' : '삭제 응답: ' + r);
-    if (/44/.test(r)) toast('고장코드를 삭제했습니다. 다시 읽어 확인하세요.', 3000);
+    if (/44/.test(r)) {
+      toast('고장코드를 삭제했습니다. 다시 읽어 확인합니다.', 3000);
+      await sleep(1500);
+      await $('btnDtc').onclick();
+    }
   } catch (e) { log('삭제 실패: ' + e.message); }
 };
 
@@ -1277,7 +1284,7 @@ function go(p) {
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.go); };
 document.querySelectorAll('[data-proxy]').forEach(b => (b.onclick = () => $(b.dataset.proxy).onclick()));
-for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnLive: 'live', btnRec: 'live' }))
+for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnClear: 'diag', btnLive: 'live', btnRec: 'live' }))
   $(id).addEventListener('click', () => go(p));
 $('simOn').addEventListener('change', () => {
   $('simSc').disabled = !$('simOn').checked;
