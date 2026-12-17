@@ -281,7 +281,7 @@
   <div class="tiles">
     <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#i-engine"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
     <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#i-gauge"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
-    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>준비 상태<span class="desc">모니터 점검</span></button>
+    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
     <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#i-rec"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
     <button class="tile clr" id="btnClear" disabled><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
     <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#i-share"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
@@ -373,9 +373,9 @@
     <div class="hint" style="margin-top:6px;text-align:center">시동 OFF · 키 ON 상태에서 누르세요. 영구 코드는 지워지지 않습니다.</div>
   </div>
   <div class="card">
-    <h2><svg><use href="#i-check"/></svg>모니터 준비 상태<span class="act"><button class="btn" data-proxy="btnMon"><svg><use href="#i-refresh"/></svg>확인</button></span></h2>
+    <h2><svg><use href="#i-check"/></svg>차량 자체 점검<span class="act"><button class="btn" data-proxy="btnMon"><svg><use href="#i-refresh"/></svg>확인</button></span></h2>
     <div id="monBox" hidden><div id="monSummary"></div><div id="mon"></div></div>
-    <div class="empty" id="monEmpty"><svg><use href="#i-check"/></svg>배출가스 자기진단이 끝났는지 확인합니다.<br>코드 삭제 뒤 수리 확인에 쓰세요.</div>
+    <div class="empty" id="monEmpty"><svg><use href="#i-check"/></svg>차가 각 장치를 스스로 점검했는지 확인합니다.<br>미완료는 고장이 아니라 아직 점검 전이라는 뜻입니다.<br>코드 삭제 뒤 수리가 됐는지 확인할 때 쓰세요.</div>
   </div>
 </div>
 
@@ -849,17 +849,17 @@ $('btnMon').onclick = async () => {
       <svg class="r" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="rgba(255,255,255,.08)"/>
       <circle cx="37" cy="37" r="30" stroke="${notDone.length ? 'var(--warn)' : 'var(--ok)'}" stroke-dasharray="${(pct * 188.5).toFixed(1)} 188.5"/></svg>
       <div class="txt"><b>${doneN} / ${sup.length} 완료</b><span class="hint">${notDone.length === 0
-        ? '모든 모니터 완료 — 배출가스 검사 준비 상태입니다.'
-        : `미완료 ${notDone.length}개 — 여러 조건으로 더 주행하면 하나씩 완료됩니다.`}<br>경고등 ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개</span></div></div>`;
+        ? '모든 장치 점검 완료 — 차가 스스로 점검을 마쳤습니다.'
+        : `미완료 ${notDone.length}개 — 고장이 아니라 아직 점검 전입니다. 여러 조건으로 주행하면 하나씩 완료됩니다.`}<br>경고등 ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개</span></div></div>`;
     // 미완료를 위로, 미지원은 맨 아래
     const order = i => (!i.supported ? 2 : i.done ? 1 : 0);
     for (const i of [...m.items].sort((a, b) => order(a) - order(b))) {
       const [cls, ic, txt] = !i.supported ? ['na', 'minus', '미지원'] : i.done ? ['done', 'ok', '완료'] : ['todo', 'wait', '미완료'];
       box.insertAdjacentHTML('beforeend', `<div class="mrow ${cls}">${icon(ic)}${i.name}<span class="st">${txt}</span></div>`);
     }
-    log(`모니터: 미완료 ${notDone.map(i => i.name).join(', ') || '없음'}`);
+    log(`자체 점검: 미완료 ${notDone.map(i => i.name).join(', ') || '없음'}`);
     setReport('monitors', { time: new Date().toISOString(), mil: m.mil, count: m.count, items: m.items });
-  } catch (e) { log('모니터 읽기 실패: ' + e.message); }
+  } catch (e) { log('자체 점검 읽기 실패: ' + e.message); }
 };
 
 $('btnLive').onclick = async () => {
@@ -994,7 +994,7 @@ function renderHistory() {
   box.innerHTML = list.map(s => {
     const parts = [];
     if (s.dtc) parts.push(['확정', '대기 중', '영구'].map(k => (s.dtc[k] || []).length ? `${k} ${s.dtc[k].join(', ')}` : '').filter(Boolean).join(' / ') || '고장코드 없음');
-    if (s.monitors) { const n = s.monitors.items.filter(i => i.supported && !i.done).length; parts.push(n ? `모니터 미완료 ${n}개` : '모니터 모두 완료'); }
+    if (s.monitors) { const n = s.monitors.items.filter(i => i.supported && !i.done).length; parts.push(n ? `자체 점검 미완료 ${n}개` : '자체 점검 모두 완료'); }
     if (s.live) parts.push('실시간 값');
     if (s.drive) { const sec = s.drive.end ? Math.round((new Date(s.drive.end) - new Date(s.drive.start)) / 1000) : null; parts.push(`주행 기록 ${s.drive.rows.length}개${sec != null ? ` (${sec >= 60 ? Math.floor(sec / 60) + '분 ' : ''}${sec % 60}초)` : ''}`); }
     const ic = s.drive ? 'flag' : s.dtc ? 'engine' : s.monitors ? 'check' : 'gauge';
@@ -1017,10 +1017,10 @@ function renderSummary(list) {
       ${cell('engine', '확정 코드', d ? cnt('확정') + '개' : '-', cnt('확정') ? 'var(--bad)' : 'var(--ok)')}
       ${cell('clock', '대기 코드', d ? cnt('대기 중') + '개' : '-', cnt('대기 중') ? 'var(--warn)' : 'var(--ok)')}
       ${cell('alert', '영구 코드', d ? cnt('영구') + '개' : '-', cnt('영구') ? 'var(--info)' : 'var(--ok)')}
-      ${cell('check', '모니터', m ? (notDone.length ? `미완료 ${notDone.length}개` : '모두 완료') : '-', notDone.length ? 'var(--warn)' : 'var(--ok)')}
+      ${cell('check', '자체 점검', m ? (notDone.length ? `미완료 ${notDone.length}개` : '모두 완료') : '-', notDone.length ? 'var(--warn)' : 'var(--ok)')}
     </div>` +
     (codes.length ? `<div style="margin-top:10px">${codes.map(c => `<div class="code ${(d['확정'] || []).includes(c) ? '' : (d['대기 중'] || []).includes(c) ? 'p' : 'q'}"><b>${c}</b><span>${DTC_DESC[c] || '설명 없음'}</span></div>`).join('')}</div>` : '') +
-    `<div class="hint" style="margin-top:8px">${d ? '고장코드 ' + fmtTime(d.time) : ''}${d && m ? ' · ' : ''}${m ? '모니터 ' + fmtTime(m.time) : ''}</div>`;
+    `<div class="hint" style="margin-top:8px">${d ? '고장코드 ' + fmtTime(d.time) : ''}${d && m ? ' · ' : ''}${m ? '자체 점검 ' + fmtTime(m.time) : ''}</div>`;
 }
 
 $('hist').onclick = e => {
@@ -1093,7 +1093,7 @@ function buildReport(src) {
   }
   if (report.monitors) {
     const m = report.monitors;
-    L.push('', `[모니터 준비 상태] ${fmt(m.time)}`, `엔진 경고등: ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개`);
+    L.push('', `[차량 자체 점검] ${fmt(m.time)}`, `엔진 경고등: ${m.mil ? '켜짐' : '꺼짐'} · 저장된 고장코드 ${m.count}개`);
     for (const i of m.items) L.push(`${i.name}: ${!i.supported ? '미지원' : i.done ? '완료' : '미완료'}`);
   }
   if (report.live) {
