@@ -309,6 +309,7 @@
   .regbar b { display:block; font-size:15px; } .regbar span { font-size:12.5px; color:var(--muted); }
   .regbar > div { flex:1; } .regbar > svg:last-child { color:var(--muted); }
   .regbar[hidden] { display:none; }
+  .fld[hidden] { display:none; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -583,7 +584,9 @@
     <div class="rs" data-step="1">
       <div class="rq"><svg><use href="#i-car"/></svg><h3>어떤 차인가요?</h3><p>정비 주기와 진단 기준을 맞추는 데 씁니다.</p></div>
       <label class="fld"><span>제조사</span><select id="rMaker"></select></label>
-      <label class="fld"><span>모델 (예: 파사트, 쏘나타)</span><input id="rModel" autocomplete="off"></label>
+      <label class="fld"><span>모델</span><select id="rModelSel" disabled><option value="">제조사를 먼저 고르세요</option></select></label>
+      <label class="fld" id="rModelWrap" hidden><span>모델 이름</span><input id="rModel" autocomplete="off" placeholder="모델 이름을 적어 주세요"></label>
+      <label class="fld"><span>세부 모델 (선택) — 예: 2.5, 2.0 TDI, 하이브리드</span><input id="rSub" autocomplete="off"></label>
       <label class="fld"><span>연식</span><input id="rYear" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 2013"></label>
     </div>
 
@@ -2179,6 +2182,46 @@ renderService();
 // ---------- 내 차 등록 (처음 한 번, 단계별) ----------
 const MAKERS = ['현대', '기아', '제네시스', '쉐보레(한국GM)', '르노코리아', 'KG모빌리티(쌍용)', '폭스바겐', '아우디', 'BMW', '메르세데스-벤츠', '볼보', '포르쉐', '미니', '토요타', '렉서스', '혼다', '닛산', '포드', '지프', '테슬라', '푸조', '기타'];
 const VIN_MAKER = { WVW: '폭스바겐', WV1: '폭스바겐', WV2: '폭스바겐', '1VW': '폭스바겐', '3VW': '폭스바겐', WAU: '아우디', WBA: 'BMW', WDD: '메르세데스-벤츠', WDB: '메르세데스-벤츠', WP0: '포르쉐', VF3: '푸조', KMH: '현대', KNA: '기아', KNM: '르노코리아', KPT: 'KG모빌리티(쌍용)', KL1: '쉐보레(한국GM)', JTD: '토요타', JHM: '혼다', '5YJ': '테슬라', YV1: '볼보' };
+// 제조사별 모델 목록 (국내 판매 차량 위주, 단종 모델 포함)
+const MODELS = {
+  '현대': ['아반떼', '쏘나타', '그랜저', '코나', '투싼', '싼타페', '팰리세이드', '캐스퍼', '베뉴', '아이오닉 5', '아이오닉 6', '넥쏘', '스타리아', '스타렉스', '포터', 'i30', 'i40', '벨로스터', '엑센트', '베르나', '제네시스(구형)', '에쿠스', '베라크루즈', '투스카니', '트라제'],
+  '기아': ['모닝', '레이', 'K3', 'K5', 'K7', 'K8', 'K9', '스팅어', '셀토스', '니로', '스포티지', '쏘렌토', '모하비', '카니발', 'EV3', 'EV6', 'EV9', '쏘울', '프라이드', '포르테', '로체', '오피러스', '카렌스', '봉고'],
+  '제네시스': ['G70', 'G80', 'G90', 'GV60', 'GV70', 'GV80'],
+  '쉐보레(한국GM)': ['스파크', '아베오', '크루즈', '말리부', '임팔라', '트랙스', '트레일블레이저', '이쿼녹스', '트래버스', '타호', '콜로라도', '캡티바', '올란도', '볼트 EV', '라세티', '토스카', '윈스톰'],
+  '르노코리아': ['SM3', 'SM5', 'SM6', 'SM7', 'QM3', 'QM5', 'QM6', 'XM3(아르카나)', '그랑 콜레오스', '마스터'],
+  'KG모빌리티(쌍용)': ['티볼리', '코란도', '렉스턴', '렉스턴 스포츠', '토레스', '액티언', '카이런', '무쏘', '로디우스', '체어맨'],
+  '폭스바겐': ['파사트', '제타', '골프', '티구안', '투아렉', '아테온', 'CC', '폴로', '시로코', '페이톤', '투란', '비틀', 'ID.4'],
+  '아우디': ['A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'Q2', 'Q3', 'Q5', 'Q7', 'Q8', 'TT', 'R8', 'e-tron', 'Q4 e-tron'],
+  'BMW': ['1시리즈', '2시리즈', '3시리즈', '4시리즈', '5시리즈', '6시리즈', '7시리즈', '8시리즈', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'Z4', 'i3', 'i4', 'i5', 'i7', 'iX'],
+  '메르세데스-벤츠': ['A클래스', 'B클래스', 'C클래스', 'E클래스', 'S클래스', 'CLA', 'CLS', 'GLA', 'GLB', 'GLC', 'GLE', 'GLS', 'G클래스', 'SLK/SLC', 'EQA', 'EQB', 'EQE', 'EQS'],
+  '볼보': ['S60', 'S80', 'S90', 'V40', 'V60', 'V90', 'XC40', 'XC60', 'XC90', 'EX30'],
+  '포르쉐': ['911', '박스터', '카이맨', '카이엔', '마칸', '파나메라', '타이칸'],
+  '미니': ['쿠퍼', '컨트리맨', '클럽맨', '페이스맨'],
+  '토요타': ['캠리', '프리우스', '코롤라', '라브4', '시에나', '크라운', '하이랜더', '아발론'],
+  '렉서스': ['ES', 'IS', 'GS', 'LS', 'UX', 'NX', 'RX', 'LX', 'CT'],
+  '혼다': ['어코드', '시빅', 'CR-V', 'HR-V', '파일럿', '오딧세이'],
+  '닛산': ['알티마', '맥시마', '무라노', '패스파인더', '로그', '큐브', '리프', '370Z'],
+  '포드': ['익스플로러', '머스탱', '토러스', '퓨전', '이스케이프', '쿠가', '브롱코', '레인저', '익스페디션'],
+  '지프': ['랭글러', '체로키', '그랜드 체로키', '컴패스', '레니게이드', '글래디에이터'],
+  '테슬라': ['모델 3', '모델 Y', '모델 S', '모델 X'],
+  '푸조': ['208', '2008', '308', '3008', '508', '5008'],
+};
+const DIRECT = '__direct';
+function fillModels(maker, cur = '') {
+  const list = MODELS[maker] || [];
+  $('rModelSel').disabled = !maker;
+  $('rModelSel').innerHTML = !maker ? '<option value="">제조사를 먼저 고르세요</option>'
+    : '<option value="">모델을 고르세요</option>' + list.map(m => `<option>${m}</option>`).join('') + `<option value="${DIRECT}">직접 입력 (목록에 없음)</option>`;
+  // 저장된 모델: 목록에 있으면 선택, "파사트 2.5"처럼 뒤에 붙은 말은 세부 모델로
+  let pick = '', rest = '';
+  if (cur) { pick = list.filter(m => cur === m || cur.startsWith(m + ' ')).sort((a, b) => b.length - a.length)[0] || ''; rest = pick ? cur.slice(pick.length).trim() : ''; }
+  if (pick) { $('rModelSel').value = pick; if (rest && !$('rSub').value) $('rSub').value = rest; }
+  else if (cur || (maker && !list.length)) { $('rModelSel').value = DIRECT; $('rModel').value = cur; }
+  $('rModelWrap').hidden = $('rModelSel').value !== DIRECT;
+}
+const regModel = () => $('rModelSel').value === DIRECT ? $('rModel').value.trim() : $('rModelSel').value;
+$('rMaker').onchange = () => { $('rModel').value = ''; fillModels($('rMaker').value); };
+$('rModelSel').onchange = () => { $('rModelWrap').hidden = $('rModelSel').value !== DIRECT; if (!$('rModelWrap').hidden) $('rModel').focus(); };
 const REG_STEPS = 6;
 let regStep = 1;
 function regShow(n) {
@@ -2201,7 +2244,8 @@ document.querySelectorAll('.chips2').forEach(g => g.addEventListener('click', e 
 function openReg() {
   const c = Car.load();
   $('rMaker').innerHTML = '<option value="">선택하세요</option>' + MAKERS.map(m => `<option>${m}</option>`).join('');
-  $('rMaker').value = c.maker || ''; $('rModel').value = c.model || (c.maker ? '' : c.name || ''); $('rYear').value = c.year || '';
+  $('rMaker').value = c.maker || ''; $('rModel').value = ''; $('rSub').value = c.sub || ''; $('rYear').value = c.year || '';
+  fillModels(c.maker || '', c.model || '');
   $('rEngine').value = c.engine || ''; setChip('fuel', c.fuel || ''); setChip('trans', c.trans || '');
   $('rVin').value = c.vin || ''; $('rKm').value = c.km || ''; vinHint();
   for (const id of ['rOilDate', 'rOilKm', 'rPlugDate', 'rPlugKm', 'rAtfDate', 'rAtfKm']) $(id).value = '';
@@ -2212,7 +2256,7 @@ function closeReg() { $('reg').hidden = true; document.body.style.overflow = '';
 function vinHint() {
   const v = $('rVin').value.toUpperCase().trim(), info = vinInfo(v);
   $('rVinInfo').innerHTML = !v ? '' : v.length !== 17 ? `${v.length}/17자리` : `${info.maker} · ${info.year}`;
-  if (info && !$('rMaker').value && VIN_MAKER[v.slice(0, 3)]) $('rMaker').value = VIN_MAKER[v.slice(0, 3)];
+  if (info && !$('rMaker').value && VIN_MAKER[v.slice(0, 3)]) { $('rMaker').value = VIN_MAKER[v.slice(0, 3)]; fillModels($('rMaker').value); }
 }
 $('rVin').oninput = vinHint;
 $('rVinRead').onclick = async () => {
@@ -2226,16 +2270,16 @@ $('rVinRead').onclick = async () => {
 };
 function regValid() {
   if (regStep === 1 && !$('rMaker').value) { toast('제조사를 고르세요'); return false; }
-  if (regStep === 1 && !$('rModel').value.trim()) { toast('모델을 적어 주세요'); return false; }
+  if (regStep === 1 && !regModel()) { toast($('rModelSel').value === DIRECT ? '모델 이름을 적어 주세요' : '모델을 고르세요'); return false; }
   if (regStep === 1 && $('rYear').value && !/^(19|20)\d\d$/.test($('rYear').value)) { toast('연식은 4자리로 적어 주세요 (예: 2013)'); return false; }
   if (regStep === 3 && $('rVin').value && $('rVin').value.trim().length !== 17) { toast('차대번호는 17자리입니다'); return false; }
   if (regStep === 4 && !$('rKm').value.replace(/\D/g, '')) { toast('주행거리를 적어 주세요'); return false; }
   return true;
 }
 function regFinish() {
-  const c = Car.load(), maker = $('rMaker').value, model = $('rModel').value.trim();
+  const c = Car.load(), maker = $('rMaker').value, model = regModel(), sub = $('rSub').value.trim();
   Object.assign(c, {
-    maker, model, name: [maker === '기타' ? '' : maker.replace(/\(.*\)/, ''), model].filter(Boolean).join(' '),
+    maker, model, sub, name: [maker === '기타' ? '' : maker.replace(/\(.*\)/, ''), model, sub].filter(Boolean).join(' '),
     year: $('rYear').value.trim(), fuel: chipVal('fuel'), engine: $('rEngine').value.trim(), trans: chipVal('trans'),
     vin: $('rVin').value.toUpperCase().trim(), km: $('rKm').value.replace(/\D/g, ''), registered: new Date().toISOString(),
   });
