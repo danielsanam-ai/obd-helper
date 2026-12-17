@@ -184,6 +184,30 @@
   .dbtns .btn { padding:17px 10px; font-size:15.5px; }
   #dMark { background:var(--warn); color:#111; }
   #dRec.on { background:var(--bad); color:#fff; }
+  /* 홈 큰 버튼 */
+  .wides { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .wide { display:flex; align-items:center; gap:10px; padding:14px 12px; border:0; border-radius:16px; color:var(--text); text-align:left; font-size:15px; font-weight:700; }
+  .wide .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none; background:rgba(255,255,255,.14); color:#fff; }
+  .wide small { display:block; font-size:11px; font-weight:400; opacity:.8; margin-top:2px; }
+  .wide.dash { background:linear-gradient(135deg,#1d4ed8,#0ea5e9); }
+  .wide.car { background:linear-gradient(135deg,#7c3aed,#db2777); }
+  .wide:active { transform:scale(.97); }
+  /* 내 차 정보 */
+  .back { display:inline-flex; align-items:center; gap:4px; border:0; background:none; color:var(--accent2); font-size:14px; padding:0 0 10px; }
+  .back svg { transform:rotate(180deg); }
+  .carhero { display:flex; align-items:center; gap:12px; padding:16px; border-radius:16px; margin-bottom:12px; background:linear-gradient(135deg,#312e81,#831843); }
+  .carhero .ic { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:28px; background:rgba(255,255,255,.14); }
+  .carhero b { font-size:18px; display:block; } .carhero span { font-size:12.5px; opacity:.85; }
+  .fld { display:block; margin-bottom:10px; }
+  .fld span { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .fld input, .fld textarea { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 11px; font-size:15px; font-family:inherit; }
+  .fld textarea { min-height:110px; resize:vertical; line-height:1.5; }
+  .fld input:focus, .fld textarea:focus { outline:none; border-color:var(--accent); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .kv { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .kv:last-child { border-bottom:0; }
+  .kv span:first-child { color:var(--muted); flex:none; }
+  .kv span:last-child { text-align:right; font-family:ui-monospace,monospace; word-break:break-all; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -218,6 +242,7 @@
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
   <symbol id="i-term" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/></symbol>
 </svg>
 
@@ -241,6 +266,11 @@
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
+  <div class="wides">
+    <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#i-speed"/></svg></span><span>대시보드<small>속도·RPM·그래프</small></span></button>
+    <button class="wide car" id="goCar"><span class="ic"><svg><use href="#i-car"/></svg></span><span>내 차 정보<small>차대번호·ECU·메모</small></span></button>
+  </div>
+
   <div class="simrow">
     <label class="switch"><input type="checkbox" id="simOn">에뮬레이터</label>
     <select id="simSc"><option value="mine">내 차 (P2432)</option><option value="normal">정상 차량</option><option value="leak">진공 누설</option></select>
@@ -261,6 +291,34 @@
 
   <div class="card hint" id="unsupported" hidden>
     이 브라우저는 웹 블루투스를 지원하지 않습니다. 안드로이드 폰의 <b>Chrome</b>으로 열어 주세요. (아이폰 Safari는 지원하지 않습니다.)
+  </div>
+</div>
+
+<!-- 내 차 정보 -->
+<div class="page" data-page="car">
+  <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
+  <div class="carhero"><div class="ic"><svg><use href="#i-car"/></svg></div>
+    <div><b id="heroName">내 차 정보</b><span id="heroSub">차량 정보를 입력하거나 차에서 읽어 오세요</span></div></div>
+
+  <div class="card">
+    <h2><svg><use href="#i-engine"/></svg>차에서 읽은 정보<span class="act"><button class="btn" id="btnCarRead" disabled><svg><use href="#i-refresh"/></svg>읽기</button></span></h2>
+    <div id="ecuInfo"><div class="empty"><svg><use href="#i-bt"/></svg>어댑터를 연결하고 [읽기]를 누르면<br>차대번호와 ECU 정보를 읽어 옵니다.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><svg><use href="#i-file"/></svg>차량 정보<span class="act"><button class="btn primary" id="btnCarSave"><svg><use href="#i-ok"/></svg>저장</button></span></h2>
+    <label class="fld"><span>차종 (예: 폭스바겐 파사트 2.5)</span><input id="cName" autocomplete="off"></label>
+    <div class="two">
+      <label class="fld"><span>연식</span><input id="cYear" inputmode="numeric" autocomplete="off"></label>
+      <label class="fld"><span>주행거리 (km)</span><input id="cKm" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="two">
+      <label class="fld"><span>엔진</span><input id="cEngine" autocomplete="off"></label>
+      <label class="fld"><span>변속기</span><input id="cTrans" autocomplete="off"></label>
+    </div>
+    <label class="fld"><span>차대번호 (VIN)</span><input id="cVin" autocomplete="off" style="font-family:ui-monospace,monospace;text-transform:uppercase"></label>
+    <label class="fld"><span>메모 — 부품번호, 정비 이력, 증상</span><textarea id="cMemo"></textarea></label>
+    <div class="hint">이 휴대폰의 브라우저에만 저장됩니다. 리포트를 내보내면 차량 정보도 함께 들어갑니다.</div>
   </div>
 </div>
 
@@ -458,6 +516,12 @@ class SimElm {
       return '44';
     }
     const s = this.state(), P = cmd.slice(2);
+    const asc = t => [...t].map(c => h(c.charCodeAt(0))).join('');
+    if (cmd === '0902') return '490201' + asc('WVWZZZ3CZDE000001'); // 가상 차대번호
+    if (cmd === '0904') return '490401' + asc('07K906032HE 0010');
+    if (cmd === '090A') return '490A01' + asc('ECM0-EngineControl');
+    if (cmd === '0120') return '4120A005B011';
+    if (cmd === '0140') return '4140FED00400';
     if (cmd === '0100') return '4100BE3FA813';
     if (cmd === '0101') {
       const inc = k => (this.incomplete.has(k) ? 1 : 0);
@@ -692,7 +756,7 @@ function setConnected(on) {
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
-  for (const id of ['dRec', 'dMark']) $(id).disabled = !on;
+  for (const id of ['dRec', 'dMark', 'btnCarRead']) $(id).disabled = !on;
   if (!on && Dash.on) dashStop();
   if (on) dashStart();
 }
@@ -1001,6 +1065,15 @@ function buildReport(src) {
   const L = [];
   L.push('OBD 진단 도우미 리포트');
   L.push('기록 시각: ' + fmt(report.time || new Date()));
+  const car = (() => { try { return JSON.parse(localStorage.getItem('obd_car_v1') || '{}'); } catch (e) { return {}; } })();
+  const carLine = [car.name, car.year && car.year + '년식', car.engine, car.trans, car.km && Number(car.km).toLocaleString() + ' km'].filter(Boolean).join(' · ');
+  if (carLine || car.vin) {
+    L.push('', '[차량]');
+    if (carLine) L.push(carLine);
+    if (car.vin) L.push('차대번호: ' + car.vin);
+    if (car.ecu?.ecuName) L.push('ECU: ' + car.ecu.ecuName + (car.ecu.cal?.length ? ' · 캘리브레이션 ' + car.ecu.cal.join(', ') : ''));
+    if (car.memo) L.push('메모: ' + car.memo.replace(/\n/g, ' / '));
+  }
   if (report.adapter) {
     const a = report.adapter;
     L.push('', '[어댑터]', `${a.name || ''} · 프로토콜 ${a.protocol}${a.can ? ' (CAN)' : ''} · 배터리 ${a.battery}`);
@@ -1217,6 +1290,88 @@ $('autoLive').onchange = async e => {
   if ($('btnLive').disabled) { e.target.checked = false; toast('먼저 어댑터를 연결하세요'); return; }
   while ($('autoLive').checked && !$('btnLive').disabled) { await $('btnLive').onclick(); await sleep(400); }
 };
+
+// ---------- 내 차 정보 ----------
+const CAR_KEY = 'obd_car_v1';
+const CAR_FIELDS = { name: 'cName', year: 'cYear', km: 'cKm', engine: 'cEngine', trans: 'cTrans', vin: 'cVin', memo: 'cMemo' };
+const Car = {
+  load() { try { return JSON.parse(localStorage.getItem(CAR_KEY) || '{}'); } catch (e) { return {}; } },
+  save(c) { try { localStorage.setItem(CAR_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } },
+};
+// 차대번호 앞 3자리(제조사)와 10번째 자리(모델 연도)
+const WMI = { WVW: '폭스바겐 (독일)', WV1: '폭스바겐 상용', WV2: '폭스바겐 상용', '1VW': '폭스바겐 (미국)', '3VW': '폭스바겐 (멕시코)',
+  WAU: '아우디', WBA: 'BMW', WDD: '메르세데스-벤츠', WDB: '메르세데스-벤츠', WP0: '포르쉐', VF1: '르노', VF3: '푸조', ZFA: '피아트',
+  KMH: '현대', KNA: '기아', KNM: '르노코리아', KPT: 'KG모빌리티', KL1: '한국GM', JTD: '토요타', JHM: '혼다', '5YJ': '테슬라', YV1: '볼보' };
+function vinInfo(vin) {
+  vin = (vin || '').toUpperCase().trim();
+  if (vin.length !== 17) return null;
+  const Y = 'ABCDEFGHJKLMNPRSTVWXY123456789', i = Y.indexOf(vin[9]);
+  const years = i < 0 ? [] : [1980 + i, 2010 + i].filter(y => y <= new Date().getFullYear() + 1);
+  return { maker: WMI[vin.slice(0, 3)] || '알 수 없는 제조사', year: years.length ? years[years.length - 1] + '년형' : '' };
+}
+function renderCar() {
+  const c = Car.load();
+  for (const [k, id] of Object.entries(CAR_FIELDS)) $(id).value = c[k] || '';
+  const v = vinInfo(c.vin);
+  $('heroName').textContent = c.name || '내 차 정보';
+  $('heroSub').textContent = [c.year && c.year + '년식', c.engine, c.km && Number(c.km).toLocaleString() + ' km'].filter(Boolean).join(' · ')
+    || (v ? `${v.maker} · ${v.year}` : '차량 정보를 입력하거나 차에서 읽어 오세요');
+  // 홈 상단 부제목에 차 이름 표시
+  document.querySelector('.brand small').textContent = c.name ? c.name + (c.year ? ` (${c.year})` : '') : 'ELM327 블루투스 진단';
+  if (c.ecu) showEcu(c.ecu);
+}
+function showEcu(e) {
+  const v = vinInfo(e.vin);
+  const kv = (k, val) => val ? `<div class="kv"><span>${k}</span><span>${val}</span></div>` : '';
+  $('ecuInfo').innerHTML = kv('차대번호', e.vin || '응답 없음') + (v ? kv('제조사', v.maker) + kv('모델 연도', v.year) : '') +
+    kv('ECU 이름', e.ecuName) + kv('캘리브레이션 ID', (e.cal || []).join('<br>')) + kv('통신 방식', e.protocol) +
+    kv('지원 센서 수', e.pids ? e.pids + '개' : '') + `<div class="hint" style="margin-top:6px">읽은 시각 ${fmtTime(e.time)}</div>`;
+}
+// 모드 09 응답에서 글자 읽기 (차대번호, ECU 이름 등)
+function mode09Text(raw, pid) {
+  const out = [];
+  for (const msg of OBD.messages(raw)) {
+    if (!msg.startsWith('49' + pid)) continue;
+    const d = OBD.bytes(msg.slice(4)).slice(1); // 첫 바이트는 항목 수/순번
+    out.push(d.filter(b => b >= 0x20 && b <= 0x7e).map(b => String.fromCharCode(b)).join(''));
+  }
+  return out;
+}
+$('btnCarRead').onclick = async () => {
+  $('ecuInfo').innerHTML = '<div class="hint">읽는 중…</div>';
+  try {
+    const e = { time: new Date().toISOString(), protocol: session?.adapter?.protocol ? `${session.adapter.protocol}${isCan ? ' (CAN)' : ''}` : '' };
+    const vins = mode09Text(await elm.send('0902', 6000), '02').map(s => s.trim()).filter(s => s.length >= 17);
+    e.vin = vins[0] ? vins[0].slice(-17) : '';
+    e.cal = [...new Set(mode09Text(await elm.send('0904', 6000), '04').flatMap(s => s.match(/.{1,16}/g) || []).map(s => s.trim()).filter(Boolean))];
+    e.ecuName = mode09Text(await elm.send('090A', 6000), '0A').map(s => s.trim()).filter(Boolean)[0] || '';
+    // 01 00/20/40으로 지원 PID 수 세기
+    let n = 0;
+    for (const p of ['00', '20', '40']) {
+      const d = OBD.pid(await elm.send('01' + p), p);
+      if (!d || d.length < 4) break;
+      n += d.slice(0, 4).reduce((s, b) => s + b.toString(2).replace(/0/g, '').length, 0);
+      if (!(d[3] & 1)) break;
+    }
+    e.pids = n;
+    const c = Car.load(); c.ecu = e;
+    if (e.vin && !c.vin) c.vin = e.vin;
+    Car.save(c); renderCar(); showEcu(e);
+    log(`차량 정보: VIN ${e.vin || '없음'} · ECU ${e.ecuName || '-'}`);
+    toast('차량 정보를 읽었습니다');
+  } catch (err) { log('차량 정보 읽기 실패: ' + err.message); showEcu({ time: new Date().toISOString() }); }
+};
+$('btnCarSave').onclick = () => {
+  const c = Car.load();
+  for (const [k, id] of Object.entries(CAR_FIELDS)) c[k] = $(id).value.trim();
+  c.vin = c.vin.toUpperCase();
+  toast(Car.save(c) ? '저장했습니다' : '저장할 수 없습니다 (저장소 사용 불가)');
+  renderCar();
+};
+$('goDash').onclick = () => go('dash');
+$('goCar').onclick = () => go('car');
+document.querySelectorAll('[data-go-btn]').forEach(b => (b.onclick = () => go(b.dataset.goBtn)));
+renderCar();
 
 setConnected(false);
 renderHistory();
