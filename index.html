@@ -285,6 +285,30 @@
   .lastgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
   .lastgrid div { background:var(--card2); border-radius:10px; padding:9px 10px; }
   .lastgrid span { display:block; font-size:11.5px; color:var(--muted); } .lastgrid b { font-size:13.5px; }
+  /* 차량 등록 */
+  .reg { position:fixed; inset:0; z-index:25; background:var(--bg); overflow:auto; }
+  .reg[hidden] { display:none; }
+  .reg-box { max-width:520px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); }
+  .reg-top { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .reg-top .x { border:0; background:var(--card); color:var(--muted); width:34px; height:34px; border-radius:50%; font-size:14px; }
+  .reg-top span { font-size:12.5px; color:var(--muted); margin-left:auto; }
+  .dots { display:flex; gap:6px; } .dots i { width:22px; height:5px; border-radius:3px; background:var(--card2); } .dots i.on { background:var(--accent); }
+  .rs { display:none; flex:1; } .rs.on { display:block; animation:fade .2s ease; }
+  .rq { text-align:center; margin:6px 0 22px; }
+  .rq > svg { font-size:40px; color:var(--accent2); background:rgba(59,130,246,.14); padding:14px; border-radius:20px; width:68px; height:68px; }
+  .rq.done > svg { color:var(--ok); background:rgba(34,197,94,.14); }
+  .rq h3 { font-size:21px; margin:14px 0 6px; } .rq p { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .chips2 { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips2 button { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:20px; padding:9px 15px; font-size:14px; }
+  .chips2 button.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .rm { background:var(--card); border-radius:12px; padding:12px 12px 2px; margin-bottom:10px; } .rm b { display:block; font-size:14px; margin-bottom:8px; }
+  .reg-btns { display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:8px; margin-top:18px; }
+  .reg-btns .btn { padding:15px 8px; }
+  .regbar { display:flex; align-items:center; gap:12px; width:100%; margin-top:12px; padding:14px; border:1px dashed rgba(96,165,250,.5); border-radius:16px; background:rgba(59,130,246,.10); color:var(--text); text-align:left; }
+  .regbar > svg:first-child { font-size:30px; color:var(--accent2); }
+  .regbar b { display:block; font-size:15px; } .regbar span { font-size:12.5px; color:var(--muted); }
+  .regbar > div { flex:1; } .regbar > svg:last-child { color:var(--muted); }
+  .regbar[hidden] { display:none; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -349,6 +373,8 @@
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
+  <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
+
   <div class="wides">
     <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#i-speed"/></svg></span><span>대시보드<small>속도·RPM·그래프</small></span></button>
     <button class="wide car" id="goCar"><span class="ic"><svg><use href="#i-car"/></svg></span><span>내 차 정보<small>차대번호·ECU·메모</small></span></button>
@@ -383,6 +409,7 @@
   <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
   <div class="carhero"><div class="ic"><svg><use href="#i-car"/></svg></div>
     <div><b id="heroName">내 차 정보</b><span id="heroSub">차량 정보를 입력하거나 차에서 읽어 오세요</span></div></div>
+  <button class="btn" id="btnReg" style="width:100%;margin-bottom:12px"><svg><use href="#i-file"/></svg><span>내 차 등록</span></button>
 
   <div class="card">
     <h2><svg><use href="#i-engine"/></svg>차에서 읽은 정보<span class="act"><button class="btn" id="btnCarRead" disabled><svg><use href="#i-refresh"/></svg>읽기</button></span></h2>
@@ -549,6 +576,51 @@
   <button data-go="live"><svg><use href="#i-gauge"/></svg>실시간</button>
   <button data-go="hist"><svg><use href="#i-clock"/></svg>기록</button>
 </nav>
+<div class="reg" id="reg" hidden>
+  <div class="reg-box">
+    <div class="reg-top"><button class="x" id="regClose" aria-label="닫기">✕</button><div class="dots" id="regDots"></div><span id="regStepTxt"></span></div>
+
+    <div class="rs" data-step="1">
+      <div class="rq"><svg><use href="#i-car"/></svg><h3>어떤 차인가요?</h3><p>정비 주기와 진단 기준을 맞추는 데 씁니다.</p></div>
+      <label class="fld"><span>제조사</span><select id="rMaker"></select></label>
+      <label class="fld"><span>모델 (예: 파사트, 쏘나타)</span><input id="rModel" autocomplete="off"></label>
+      <label class="fld"><span>연식</span><input id="rYear" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 2013"></label>
+    </div>
+
+    <div class="rs" data-step="2">
+      <div class="rq"><svg><use href="#i-engine"/></svg><h3>엔진과 변속기</h3><p>모르면 비워 두셔도 됩니다.</p></div>
+      <div class="fld"><span>연료</span><div class="chips2" data-name="fuel"><button>가솔린</button><button>디젤</button><button>LPG</button><button>하이브리드</button><button>전기</button></div></div>
+      <label class="fld"><span>엔진 (예: 2.5 5기통, 2.0 터보)</span><input id="rEngine" autocomplete="off"></label>
+      <div class="fld"><span>변속기</span><div class="chips2" data-name="trans"><button>자동</button><button>수동</button><button>DCT</button><button>CVT</button></div></div>
+    </div>
+
+    <div class="rs" data-step="3">
+      <div class="rq"><svg><use href="#i-file"/></svg><h3>차대번호 (VIN)</h3><p>자동차등록증에 있는 17자리입니다. 어댑터가 연결돼 있으면 차에서 읽을 수 있습니다.</p></div>
+      <label class="fld"><span>차대번호</span><input id="rVin" maxlength="17" autocomplete="off" style="font-family:ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px"></label>
+      <button class="btn" id="rVinRead" style="width:100%"><svg><use href="#i-bt"/></svg>차에서 읽어 오기</button>
+      <div class="hint" id="rVinInfo" style="margin-top:10px"></div>
+    </div>
+
+    <div class="rs" data-step="4">
+      <div class="rq"><svg><use href="#i-speed"/></svg><h3>지금 주행거리는?</h3><p>계기판의 총 주행거리(ODO)를 적어 주세요. 정비 시기를 km로 계산합니다.</p></div>
+      <label class="fld"><span>주행거리 (km)</span><input id="rKm" inputmode="numeric" autocomplete="off" style="font-size:22px;font-weight:700"></label>
+    </div>
+
+    <div class="rs" data-step="5">
+      <div class="rq"><svg><use href="#i-list"/></svg><h3>최근 정비</h3><p>기억나는 것만 적으세요. 나중에 내 차 정보에서 더 넣을 수 있습니다.</p></div>
+      <div class="rm"><b>엔진오일 마지막 교체</b><div class="two"><label class="fld"><span>날짜</span><input type="date" id="rOilDate"></label><label class="fld"><span>주행거리 (km)</span><input id="rOilKm" inputmode="numeric"></label></div></div>
+      <div class="rm"><b>점화플러그 마지막 교체</b><div class="two"><label class="fld"><span>날짜</span><input type="date" id="rPlugDate"></label><label class="fld"><span>주행거리 (km)</span><input id="rPlugKm" inputmode="numeric"></label></div></div>
+      <div class="rm"><b>변속기 오일 (ATF) 마지막 교체</b><div class="two"><label class="fld"><span>날짜</span><input type="date" id="rAtfDate"></label><label class="fld"><span>주행거리 (km)</span><input id="rAtfKm" inputmode="numeric"></label></div></div>
+    </div>
+
+    <div class="rs" data-step="6">
+      <div class="rq done"><svg><use href="#i-ok"/></svg><h3>등록 완료</h3><p id="regSum"></p></div>
+      <div class="hint" style="text-align:center">다음으로 어댑터를 연결하고 <b>내 차 건강 → 건강 검진</b>을 해 보세요.</div>
+    </div>
+
+    <div class="reg-btns"><button class="btn" id="regBack">이전</button><button class="btn" id="regSkip">건너뛰기</button><button class="btn primary" id="regNext">다음</button></div>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-box">
     <div class="sheet-h"><div><b id="sheetTitle">진단 리포트</b><span id="sheetName"></span></div><button class="x" id="sheetClose" aria-label="닫기">✕</button></div>
@@ -1656,7 +1728,7 @@ function renderCar() {
   for (const [k, id] of Object.entries(CAR_FIELDS)) $(id).value = c[k] || '';
   const v = vinInfo(c.vin);
   $('heroName').textContent = c.name || '내 차 정보';
-  $('heroSub').textContent = [c.year && c.year + '년식', c.engine, c.km && Number(c.km).toLocaleString() + ' km'].filter(Boolean).join(' · ')
+  $('heroSub').textContent = [c.year && c.year + '년식', c.fuel, c.engine, c.trans, c.km && Number(c.km).toLocaleString() + ' km'].filter(Boolean).join(' · ')
     || (v ? `${v.maker} · ${v.year}` : '차량 정보를 입력하거나 차에서 읽어 오세요');
   // 홈 상단 부제목에 차 이름 표시
   document.querySelector('.brand small').textContent = c.name ? c.name + (c.year ? ` (${c.year})` : '') : 'ELM327 블루투스 진단';
@@ -2038,8 +2110,9 @@ renderHomeHealth();
 const SVC_KEY = 'obd_service_v1';
 const OTHER = 'other';
 const svcName = e => e.item === OTHER ? (e.part || '기타 부품') : (MAINT.find(m => m.id === e.item)?.name || e.item);
-const fmtDate = d => d ? d.replace(/-/g, '.') : '';
+const fmtDate = d => d ? d.replace(/-/g, '.') : '날짜 모름';
 function agoText(d) {
+  if (!d) return '';
   const mo = monthsSince(d); if (mo < 1) return '이번 달'; if (mo < 12) return `${Math.floor(mo)}개월 전`;
   return `${Math.floor(mo / 12)}년 ${Math.floor(mo % 12)}개월 전`;
 }
@@ -2047,12 +2120,15 @@ function agoText(d) {
 function syncMaint(e) {
   if (!MAINT.some(m => m.id === e.item)) return;
   const rec = LS.get(MAINT_KEY, {}), r = rec[e.item] || {};
-  if (!r.date || e.date >= r.date) { r.date = e.date; if (e.km) r.km = e.km; rec[e.item] = r; LS.set(MAINT_KEY, rec); }
+  if (e.date && (!r.date || e.date >= r.date)) { r.date = e.date; if (e.km) r.km = e.km; }
+  else if (!e.date && e.km && (!r.km || e.km >= r.km)) r.km = e.km; // 날짜를 모르면 km만
+  else return;
+  rec[e.item] = r; LS.set(MAINT_KEY, rec);
 }
 function addService(e) {
   const list = LS.get(SVC_KEY, []);
   list.push({ id: Date.now().toString(36), ...e });
-  list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.km || 0) - (a.km || 0));
+  list.sort((a, b) => (a.date && b.date ? b.date.localeCompare(a.date) : 0) || (b.km || 0) - (a.km || 0));
   LS.set(SVC_KEY, list);
   syncMaint(e);
   const c = Car.load(); if (e.km && e.km > (Number(c.km) || 0)) { c.km = String(e.km); Car.save(c); }
@@ -2065,7 +2141,7 @@ function renderService() {
   const keys = ['oil', 'plug', 'atf', 'brake'];
   $('svcLast').innerHTML = list.length ? `<div class="lastgrid">${keys.map(k => {
     const e = lastOf(k), m = MAINT.find(x => x.id === k);
-    return `<div><span>${m.name}</span><b>${e ? `${fmtDate(e.date)}` : '기록 없음'}</b>${e ? `<span>${e.km ? e.km.toLocaleString() + ' km · ' : ''}${agoText(e.date)}</span>` : ''}</div>`;
+    return `<div><span>${m.name}</span><b>${e ? (e.date ? fmtDate(e.date) : (e.km ? e.km.toLocaleString() + ' km' : '')) : '기록 없음'}</b>${e ? `<span>${[e.date && e.km && e.km.toLocaleString() + ' km', e.date ? agoText(e.date) : '날짜 모름'].filter(Boolean).join(' · ')}</span>` : ''}</div>`;
   }).join('')}</div>` : '';
   $('svcList').innerHTML = list.length ? list.map(e => `<div class="svc">
       <div class="d"><b>${fmtDate(e.date)}</b>${e.km ? e.km.toLocaleString() + ' km' : ''}</div>
@@ -2099,6 +2175,97 @@ $('svcList').addEventListener('click', ev => {
   renderService();
 });
 renderService();
+
+// ---------- 내 차 등록 (처음 한 번, 단계별) ----------
+const MAKERS = ['현대', '기아', '제네시스', '쉐보레(한국GM)', '르노코리아', 'KG모빌리티(쌍용)', '폭스바겐', '아우디', 'BMW', '메르세데스-벤츠', '볼보', '포르쉐', '미니', '토요타', '렉서스', '혼다', '닛산', '포드', '지프', '테슬라', '푸조', '기타'];
+const VIN_MAKER = { WVW: '폭스바겐', WV1: '폭스바겐', WV2: '폭스바겐', '1VW': '폭스바겐', '3VW': '폭스바겐', WAU: '아우디', WBA: 'BMW', WDD: '메르세데스-벤츠', WDB: '메르세데스-벤츠', WP0: '포르쉐', VF3: '푸조', KMH: '현대', KNA: '기아', KNM: '르노코리아', KPT: 'KG모빌리티(쌍용)', KL1: '쉐보레(한국GM)', JTD: '토요타', JHM: '혼다', '5YJ': '테슬라', YV1: '볼보' };
+const REG_STEPS = 6;
+let regStep = 1;
+function regShow(n) {
+  regStep = Math.max(1, Math.min(REG_STEPS, n));
+  document.querySelectorAll('.rs').forEach(x => x.classList.toggle('on', +x.dataset.step === regStep));
+  $('regDots').innerHTML = Array.from({ length: REG_STEPS - 1 }, (_, i) => `<i class="${i < regStep ? 'on' : ''}"></i>`).join('');
+  $('regStepTxt').textContent = regStep < REG_STEPS ? `${regStep} / ${REG_STEPS - 1}` : '';
+  $('regBack').style.visibility = regStep > 1 && regStep < REG_STEPS ? '' : 'hidden';
+  $('regSkip').style.visibility = [2, 3, 5].includes(regStep) ? '' : 'hidden';
+  $('regNext').textContent = regStep === REG_STEPS - 1 ? '등록 완료' : regStep === REG_STEPS ? '시작하기' : '다음';
+  $('rVinRead').disabled = !elm;
+  $('reg').scrollTop = 0;
+}
+const chipVal = name => document.querySelector(`.chips2[data-name="${name}"] .on`)?.textContent || '';
+function setChip(name, v) { document.querySelectorAll(`.chips2[data-name="${name}"] button`).forEach(b => b.classList.toggle('on', b.textContent === v)); }
+document.querySelectorAll('.chips2').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const on = !b.classList.contains('on'); g.querySelectorAll('button').forEach(x => x.classList.remove('on')); if (on) b.classList.add('on');
+}));
+function openReg() {
+  const c = Car.load();
+  $('rMaker').innerHTML = '<option value="">선택하세요</option>' + MAKERS.map(m => `<option>${m}</option>`).join('');
+  $('rMaker').value = c.maker || ''; $('rModel').value = c.model || (c.maker ? '' : c.name || ''); $('rYear').value = c.year || '';
+  $('rEngine').value = c.engine || ''; setChip('fuel', c.fuel || ''); setChip('trans', c.trans || '');
+  $('rVin').value = c.vin || ''; $('rKm').value = c.km || ''; vinHint();
+  for (const id of ['rOilDate', 'rOilKm', 'rPlugDate', 'rPlugKm', 'rAtfDate', 'rAtfKm']) $(id).value = '';
+  $('reg').hidden = false; document.body.style.overflow = 'hidden';
+  regShow(1);
+}
+function closeReg() { $('reg').hidden = true; document.body.style.overflow = ''; }
+function vinHint() {
+  const v = $('rVin').value.toUpperCase().trim(), info = vinInfo(v);
+  $('rVinInfo').innerHTML = !v ? '' : v.length !== 17 ? `${v.length}/17자리` : `${info.maker} · ${info.year}`;
+  if (info && !$('rMaker').value && VIN_MAKER[v.slice(0, 3)]) $('rMaker').value = VIN_MAKER[v.slice(0, 3)];
+}
+$('rVin').oninput = vinHint;
+$('rVinRead').onclick = async () => {
+  if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
+  $('rVinInfo').textContent = '차에서 읽는 중…';
+  try {
+    const v = mode09Text(await elm.send('0902', 6000), '02').map(s => s.trim()).find(s => s.length >= 17);
+    if (v) { $('rVin').value = v.slice(-17); vinHint(); toast('차대번호를 읽었습니다'); }
+    else $('rVinInfo').textContent = '이 차는 차대번호를 보내 주지 않습니다. 등록증을 보고 적어 주세요.';
+  } catch (e) { $('rVinInfo').textContent = '읽기 실패: ' + e.message; }
+};
+function regValid() {
+  if (regStep === 1 && !$('rMaker').value) { toast('제조사를 고르세요'); return false; }
+  if (regStep === 1 && !$('rModel').value.trim()) { toast('모델을 적어 주세요'); return false; }
+  if (regStep === 1 && $('rYear').value && !/^(19|20)\d\d$/.test($('rYear').value)) { toast('연식은 4자리로 적어 주세요 (예: 2013)'); return false; }
+  if (regStep === 3 && $('rVin').value && $('rVin').value.trim().length !== 17) { toast('차대번호는 17자리입니다'); return false; }
+  if (regStep === 4 && !$('rKm').value.replace(/\D/g, '')) { toast('주행거리를 적어 주세요'); return false; }
+  return true;
+}
+function regFinish() {
+  const c = Car.load(), maker = $('rMaker').value, model = $('rModel').value.trim();
+  Object.assign(c, {
+    maker, model, name: [maker === '기타' ? '' : maker.replace(/\(.*\)/, ''), model].filter(Boolean).join(' '),
+    year: $('rYear').value.trim(), fuel: chipVal('fuel'), engine: $('rEngine').value.trim(), trans: chipVal('trans'),
+    vin: $('rVin').value.toUpperCase().trim(), km: $('rKm').value.replace(/\D/g, ''), registered: new Date().toISOString(),
+  });
+  Car.save(c);
+  for (const [item, d, k] of [['oil', 'rOilDate', 'rOilKm'], ['plug', 'rPlugDate', 'rPlugKm'], ['atf', 'rAtfDate', 'rAtfKm']]) {
+    const date = $(d).value, km = Number($(k).value.replace(/\D/g, '')) || null;
+    if (date || km) addService({ date: date || null, km, item, part: '', cost: '', shop: '', memo: '' });
+  }
+  $('regSum').innerHTML = `<b style="color:var(--text);font-size:16px">${c.name}${c.year ? ` (${c.year})` : ''}</b><br>${[c.fuel, c.engine, c.trans, Number(c.km).toLocaleString() + ' km'].filter(Boolean).join(' · ')}`;
+  renderCar(); renderService(); renderHomeHealth(); renderRegBar();
+  log(`차량 등록: ${c.name}`);
+}
+$('regNext').onclick = () => {
+  if (regStep === REG_STEPS) { closeReg(); toast('내 차를 등록했습니다'); return; }
+  if (!regValid()) return;
+  if (regStep === REG_STEPS - 1) regFinish();
+  regShow(regStep + 1);
+};
+$('regBack').onclick = () => regShow(regStep - 1);
+$('regSkip').onclick = () => regShow(regStep + 1);
+$('regClose').onclick = () => { if (regStep === REG_STEPS || confirm('등록을 그만둘까요? 입력한 내용은 저장되지 않습니다.')) closeReg(); };
+// 등록 전이면 홈에 안내 카드
+function renderRegBar() {
+  const c = Car.load();
+  $('regBar').hidden = !!c.registered;
+  $('btnReg').querySelector('span').textContent = c.registered ? '등록 정보 수정' : '내 차 등록';
+}
+$('regBar').onclick = openReg;
+$('btnReg').onclick = openReg;
+renderRegBar();
 
 setConnected(false);
 renderHistory();
