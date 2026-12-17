@@ -715,7 +715,7 @@ const SIM_SCENARIOS = {
             incomplete: ['cat', 'o2'], idleStft: 14, ltft: 12.5, idleMap: 38 },
 };
 // 가상 차량이 지원하는 PID (파사트 2.5 MPI 비슷하게: MAF 없음, MAP 방식)
-const SIM_SUP = ['01', '03', '04', '05', '06', '07', '0B', '0C', '0D', '0E', '0F', '11', '12', '13', '14', '15', '1C', '1F', '20',
+const SIM_SUP = ['01', '03', '04', '05', '06', '07', '0B', '0C', '0D', '0E', '0F', '11', '12', '13', '15', '1C', '1F', '20', '34',
   '21', '2E', '2F', '30', '31', '33', '3C', '3E', '40', '41', '42', '43', '44', '45', '46', '47', '49', '4A', '4C', '4D', '4E', '51'];
 class SimElm {
   constructor(key) {
@@ -822,6 +822,7 @@ class SimElm {
       '11': () => pct(s.tps), '33': () => h(s.baro), '42': () => h(s.volt * 1000, 4),
       '03': () => h(s.speed > 0 && s.tps < 13 ? 4 : 2) + '00', '0E': () => h((12 + s.rpm / 400 + 64) * 2), '12': () => '04', '13': () => '03',
       '14': () => h((0.45 + 0.4 * Math.sin(Date.now() / 300)) * 200) + trim(s.stft), '15': () => h(0.68 * 200 + Math.random() * 6) + 'FF',
+      '34': () => h((1 + 0.015 * Math.sin(Date.now() / 400) - s.stft / 300) * 32768, 4) + '8000', // 광대역 앞 산소 센서
       '1C': () => '03', '1F': () => h((Date.now() - this.t0) / 1000, 4), '21': () => h(this.conf.length ? 412 : 0, 4),
       '2E': () => pct(s.speed > 0 ? 18 : 0), '2F': () => pct(58), '30': () => h(this.clearedAt ? 1 : 87), '31': () => h(this.clearedAt ? 3 : 2380, 4),
       '3C': () => h((Math.min(650, 250 + (Date.now() - this.t0) / 100) + 40) * 10, 4), '3E': () => h((Math.min(520, 200 + (Date.now() - this.t0) / 120) + 40) * 10, 4),
@@ -2029,7 +2030,9 @@ async function healthCheck(progress) {
   // 실제 어댑터는 값 하나에 0.2~0.5초 걸림 → 자주 필요한 값만 매번, 나머지는 가끔 읽는다
   const sup = p => Live.sup.has(p);
   const FAST = ['0D', '0C', '06'].filter(sup), SLOW = ['05', '07', '0B', '42'].filter(sup), ONCE = ['03', '1F', '33'].filter(sup);
-  const S = Object.fromEntries([...FAST, ...SLOW, ...ONCE, '14', '15'].map(p => [p, []]));
+  // 앞 산소 센서: 일반형(전압, PID 14) 또는 광대역형(람다, PID 34/24 — 파사트 2.5 등)
+  const FRONT = sup('14') ? '14' : sup('34') ? '34' : sup('24') ? '24' : null;
+  const S = Object.fromEntries([...FAST, ...SLOW, ...ONCE, '14', '15', '24', '34'].map(p => [p, []]));
   const idleRpm = []; let lastSpeed = sup('0D') ? null : 0;
   const readOne = async p => {
     try {
@@ -2050,12 +2053,12 @@ async function healthCheck(progress) {
   }
   // 산소 센서는 따로 빠르게 몰아서 읽는다 (앞 센서 위주, 뒤 센서는 두 번에 한 번)
   const ectNow = S['05']?.length ? avg(S['05']) : 0;
-  if (sup('14') && ectNow >= 75) {
+  if ((FRONT || sup('15')) && ectNow >= 75) {
     const O2SEC = 8, t1 = Date.now(); let k = 0;
     while (Date.now() - t1 < O2SEC * 1000) {
       progress(`산소 센서 측정 중… ${Math.max(0, Math.ceil(O2SEC - (Date.now() - t1) / 1000))}초`);
-      await readOne('14');
-      if (sup('15') && k++ % 2 === 0) await readOne('15');
+      if (FRONT) await readOne(FRONT);
+      if (sup('15') && (!FRONT || k++ % 2 === 0)) await readOne('15');
     }
   }
   const has = p => S[p] && S[p].length;
@@ -2116,19 +2119,25 @@ async function healthCheck(progress) {
     } else if (!idle) add('ign', 1, '주행 중이라 공회전 판단을 생략했습니다', '', '정차 상태에서 다시 검진하세요');
     // 배출가스·센서: 산소 센서·촉매
     if (has('03') && warm && S['03'][0] === 1) add('emis', 2, '엔진이 데워졌는데 개방 루프', '산소 센서 피드백을 쓰지 않고 있습니다', '산소 센서·냉각수 온도 센서 점검');
-    // 앞 산소 센서: 정상이면 0.1~0.9 V 사이를 계속 오르내림 → 측정 범위(최고-최저)로 판단
-    if (has('14') && S['14'].length >= 6 && warm) {
-      const f = S['14'], fr = Math.max(...f) - Math.min(...f);
-      snap.o2range = fr;
+    // 앞 산소 센서
+    let fr = null;
+    if (FRONT === '14' && S['14'].length >= 6 && warm) {
+      const f = S['14']; fr = Math.max(...f) - Math.min(...f); snap.o2range = fr;
       if (fr < 0.4) add('emis', 2, '앞 산소 센서 반응이 약함', `${Math.min(...f).toFixed(2)}~${Math.max(...f).toFixed(2)} V (정상은 0.1~0.9 V를 오르내림)`, '앞 산소 센서 점검·교체 고려');
       else add('emis', 0, `앞 산소 센서 정상 (${Math.min(...f).toFixed(2)}~${Math.max(...f).toFixed(2)} V)`);
-      // 뒤 산소 센서: 촉매가 좋으면 거의 일정 → 앞 센서만큼 크게 움직이면 촉매 약화 의심
-      if (has('15') && S['15'].length >= 4) {
-        const r = S['15'], rr = Math.max(...r) - Math.min(...r);
-        snap.catRatio = fr ? rr / fr : 0;
-        if (rr > 0.45 && rr >= fr * 0.7) add('emis', 2, '촉매 효율 저하 의심', `뒤 산소 센서가 크게 움직임 (${Math.min(...r).toFixed(2)}~${Math.max(...r).toFixed(2)} V)`, '촉매·배기 누설 점검');
-        else add('emis', 0, `촉매 정상 (뒤 산소 센서 안정 ${avg(r).toFixed(2)} V)`);
-      }
+    } else if (FRONT && S[FRONT].length >= 6 && warm) {
+      // 광대역 센서: 정상이면 공회전에서 람다가 1.00 근처 (0.97~1.03)
+      const f = S[FRONT], m = avg(f), lo = Math.min(...f), hi = Math.max(...f); snap.lambda = m;
+      const rng = `λ ${lo.toFixed(3)}~${hi.toFixed(3)}`;
+      if (m < 0.94 || m > 1.06) add('emis', 2, `앞 광대역 산소 센서 값이 1.0에서 벗어남 (평균 λ ${m.toFixed(3)})`, `${rng} · 정상은 공회전에서 0.97~1.03`, m < 1 ? '농후: 연료 압력·인젝터·센서 점검' : '희박: 공기 누설·센서 점검');
+      else add('emis', 0, `앞 광대역 산소 센서 정상 (평균 λ ${m.toFixed(3)})`);
+    }
+    // 뒤 산소 센서: 촉매가 좋으면 0.5~0.8 V 근처에서 거의 일정
+    if (S['15'].length >= 4 && warm) {
+      const r = S['15'], rr = Math.max(...r) - Math.min(...r), rm = avg(r); snap.rearO2 = rm;
+      if (rr > 0.45 && (fr == null || rr >= fr * 0.7)) add('emis', 2, '촉매 효율 저하 의심', `뒤 산소 센서가 크게 움직임 (${Math.min(...r).toFixed(2)}~${Math.max(...r).toFixed(2)} V)`, '촉매·배기 누설 점검');
+      else if (rm < 0.1 && rr < 0.05) add('emis', 1, `뒤 산소 센서 전압이 매우 낮음 (${rm.toFixed(2)} V)`, '희박 상태이거나 센서 이상일 수 있습니다', '주행 후 다시 검진, 계속 낮으면 뒤 산소 센서 점검');
+      else add('emis', 0, `촉매 정상 (뒤 산소 센서 안정 ${rm.toFixed(2)} V)`);
     }
   }
   const worst = Math.max(0, ...F.map(f => f.level));
