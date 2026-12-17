@@ -332,6 +332,7 @@
   .cyl div.bad b { color:var(--bad); }
   .linkbtn { display:block; border:0; background:none; color:var(--accent2); font-size:12px; padding:4px 0 0; text-align:left; }
   .linkbtn[hidden] { display:none; }
+  .upst { font-size:13px; color:var(--muted); line-height:1.5; } .upst b { color:var(--text); }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -584,6 +585,17 @@
       <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
       <div id="log"></div>
     </details>
+  </div>
+  <div class="card">
+    <h2><svg><use href="#t-export"/></svg>웹 저장소 업로드<span class="act"><label class="switch"><input type="checkbox" id="upAuto">자동</label></span></h2>
+    <div class="upst" id="upStatus">설정 전 — 아래에 저장소와 토큰을 넣어 주세요</div>
+    <details id="upSet"><summary class="hint" style="cursor:pointer;padding:6px 0">설정 열기</summary>
+      <label class="fld"><span>저장소 (소유자/이름)</span><input id="upRepo" autocomplete="off" placeholder="danielsanam-ai/obd-logs"></label>
+      <label class="fld"><span>토큰 (이 휴대폰에만 저장)</span><input id="upToken" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+      <div class="two"><button class="btn" id="upTest">연결 확인</button><button class="btn primary" id="upSave">저장</button></div>
+      <div class="hint" style="margin-top:8px">비공개 저장소를 만들고, 그 저장소 하나에만 Contents 읽기·쓰기 권한이 있는 토큰을 넣으세요.</div>
+    </details>
+    <button class="btn" id="upNow" style="width:100%;margin-top:8px"><svg><use href="#i-refresh"/></svg>지금 모두 올리기</button>
   </div>
   <div class="card">
     <h2><svg><use href="#i-gauge"/></svg>개발·테스트</h2>
@@ -2637,6 +2649,102 @@ $('btnScan').onclick = async () => {
   } catch (e) { $('scanProg').textContent = ''; log('전체 스캔 실패: ' + e.message); }
   finally { delete b.dataset.busy; b.disabled = !elm; if (wasAuto) $('autoLive').checked = true; }
 };
+
+// ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
+// 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
+const APP_VER = '2026-12-17';
+const UP = {
+  KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
+  cfg() { return LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); },
+  set(c) { LS.set(this.KEY, c); },
+  ready() { const c = this.cfg(); return !!(c.repo && c.token); },
+};
+// 앱 오류도 통신 기록에 남김
+addEventListener('error', e => log(`앱 오류: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+addEventListener('unhandledrejection', e => log('앱 오류(비동기): ' + (e.reason?.message || e.reason)));
+
+function b64(str) { // UTF-8 → base64 (긴 내용도 처리)
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function hashOf(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return h + ':' + str.length; }
+async function gh(method, path, body) {
+  const c = UP.cfg();
+  const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`, {
+    method, headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store',
+  });
+  return r;
+}
+// 파일 하나 올리기 (내용이 그대로면 건너뜀)
+async function upFile(path, text, msg) {
+  const done = LS.get(UP.DONE, {}), h = hashOf(text);
+  if (done[path]?.h === h) return 'same';
+  let sha = done[path]?.sha;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await gh('PUT', path, { message: msg, content: b64(text), sha });
+    if (r.ok) { const j = await r.json(); done[path] = { sha: j.content.sha, h }; LS.set(UP.DONE, done); return 'ok'; }
+    if ((r.status === 409 || r.status === 422) && attempt === 0) { // 저장소의 파일 버전이 다르면 다시 확인
+      const g = await gh('GET', path); sha = g.ok ? (await g.json()).sha : undefined; continue;
+    }
+    throw new Error(`업로드 실패 ${r.status}: ${(await r.text()).slice(0, 120)}`);
+  }
+}
+const dstr = d => { const z = n => String(n).padStart(2, '0'); d = new Date(d); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`]; };
+async function uploadAll(manual = false) {
+  if (!UP.ready()) { if (manual) toast('먼저 저장소와 토큰을 설정하세요'); return; }
+  if (UP.busy || !navigator.onLine) { if (manual && !navigator.onLine) toast('인터넷 연결이 없습니다'); return; }
+  UP.busy = true; let n = 0, fail = null;
+  const meta = { app: APP_VER, ua: navigator.userAgent }; // 시각은 넣지 않음 (내용이 같으면 다시 올리지 않게)
+  try {
+    $('upStatus').textContent = '올리는 중…';
+    // 1) 저장된 기록 (최근 60개)
+    for (const s of Store.load().slice(0, 60)) {
+      const [d, t] = dstr(s.time);
+      if (await upFile(`sessions/${d}/${t}-${s.id}.json`, JSON.stringify({ ...meta, session: s }, null, 1), `기록 ${d} ${t}`) === 'ok') n++;
+    }
+    // 2) 차량 상태 (차량 정보·정비 이력·정비 일정·검진 기록·즐겨찾기)
+    const state = { ...meta, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), favorites: Fav.get(), adapter: BT.load()?.name || null };
+    if (await upFile('state/car.json', JSON.stringify(state, null, 1), '차량 상태') === 'ok') n++;
+    // 3) 통신 기록·오류 (앱을 연 때마다 파일 하나)
+    const [d, t] = dstr(UP.pageStart);
+    if (await upFile(`logs/${d}/${t}-comm-log.txt`, `앱 ${APP_VER}\n${navigator.userAgent}\n\n` + $('log').textContent, `통신 기록 ${d} ${t}`) === 'ok') n++;
+    const c = UP.cfg(); c.last = new Date().toISOString(); UP.set(c);
+  } catch (e) { fail = e.message; log('업로드 실패: ' + e.message); }
+  UP.busy = false;
+  renderUp(fail);
+  if (manual) toast(fail ? '업로드 실패 — 통신 기록을 확인하세요' : n ? `${n}개 파일을 올렸습니다` : '바뀐 내용이 없습니다 (모두 올라가 있음)', 3000);
+}
+function renderUp(fail) {
+  const c = UP.cfg();
+  $('upRepo').value = c.repo || ''; $('upToken').value = c.token || ''; $('upAuto').checked = !!c.auto;
+  $('upStatus').innerHTML = !UP.ready() ? '설정 전 — 아래 [설정 열기]에서 저장소와 토큰을 넣어 주세요'
+    : fail ? `<span style="color:var(--bad)">실패: ${fail}</span>`
+    : `<b>${c.repo}</b> · ${c.auto ? '자동 업로드 켜짐' : '자동 업로드 꺼짐'}${c.last ? ' · 마지막 업로드 ' + fmtTime(c.last) : ''}`;
+  if (!UP.ready()) $('upSet').open = true;
+}
+$('upSave').onclick = () => {
+  const c = UP.cfg(); c.repo = $('upRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''); c.token = $('upToken').value.trim(); UP.set(c);
+  renderUp(); toast('저장했습니다'); if (UP.ready()) uploadAll(true);
+};
+$('upTest').onclick = async () => {
+  const repo = $('upRepo').value.trim().replace(/^https?:\/\/github\.com\//, ''), token = $('upToken').value.trim();
+  if (!repo || !token) { toast('저장소와 토큰을 넣으세요'); return; }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok) toast(`연결 실패 (${r.status}) — 저장소 이름과 토큰 권한을 확인하세요`, 4000);
+    else toast(`연결 성공: ${j.full_name}${j.private ? ' (비공개)' : ' — 공개 저장소입니다! 비공개로 바꾸세요'}${j.permissions?.push === false ? ' · 쓰기 권한 없음' : ''}`, 4500);
+  } catch (e) { toast('연결 실패: ' + e.message, 4000); }
+};
+$('upNow').onclick = () => uploadAll(true);
+$('upAuto').onchange = () => { const c = UP.cfg(); c.auto = $('upAuto').checked; UP.set(c); renderUp(); };
+// 자동 업로드: 1분마다 바뀐 것만, 앱을 내릴 때도 한 번
+setInterval(() => { if (UP.cfg().auto) uploadAll(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && UP.cfg().auto) uploadAll(); });
+addEventListener('online', () => { if (UP.cfg().auto) uploadAll(); });
+renderUp();
+setTimeout(() => { if (UP.cfg().auto) uploadAll(); }, 5000);
 
 setConnected(false);
 renderHistory();
