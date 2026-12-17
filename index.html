@@ -60,6 +60,7 @@
   .tile .ic { width:44px; height:44px; border-radius:13px; display:grid; place-items:center; font-size:22px; }
   .tile .desc { font-size:11px; color:var(--muted); font-weight:400; }
   .tile.dtc .ic { background:rgba(239,68,68,.15); color:#f87171; }
+  .tile.hl .ic { background:rgba(34,197,94,.15); color:#4ade80; }
   .tile.live .ic { background:rgba(59,130,246,.15); color:var(--accent2); }
   .tile.mon .ic { background:rgba(34,197,94,.15); color:#4ade80; }
   .tile.rec .ic { background:rgba(244,63,94,.15); color:#fb7185; }
@@ -362,6 +363,7 @@
 
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
+    <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#i-ok"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
     <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#i-engine"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
     <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#i-gauge"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
     <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
@@ -1999,11 +2001,13 @@ function renderHealth() {
 }
 function renderHomeHealth() {
   const last = LS.get(HEALTH_KEY, [])[0], T = todoList().filter(t => t.level >= 2);
+  $('tileHealthDesc').textContent = last ? `${last.score}점 · ${LEVEL[last.level].name}` : '검진·점검 예고';
+  $('tileHealthDesc').style.color = last ? LEVEL[last.level].color : '';
   $('homeHealth').innerHTML = `<div class="hh-l">${last ? hpRing(last.score, last.level) : `<div class="hh-ic">${icon('ok')}</div>`}</div>
     <div class="hh-r"><b>내 차 건강</b><span>${last ? `${LEVEL[last.level].name} · ${fmtTime(last.time)}` : '아직 검진 전 — 눌러서 검진하기'}</span>
     ${T.length ? `<em>앞으로 점검할 것 ${T.length}개</em>` : last ? '<em class="ok">미리 챙길 것 없음</em>' : ''}</div>${icon('chev')}`;
 }
-$('homeHealth').onclick = () => { go('health'); renderHealth(); };
+$('homeHealth').onclick = $('tileHealth').onclick = () => { go('health'); renderHealth(); };
 $('btnHealth').onclick = async () => {
   if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
   const b = $('btnHealth'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true;
