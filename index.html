@@ -202,6 +202,8 @@
   .wide .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none; background:rgba(255,255,255,.14); color:#fff; }
   .wide small { display:block; font-size:11px; font-weight:400; opacity:.8; margin-top:2px; }
   .wide.dash { background:linear-gradient(135deg,#1d4ed8,#0ea5e9); }
+  .wide.sim { background:linear-gradient(135deg,#047857,#10b981); }
+  .wide.sim.on { box-shadow:0 0 0 2px #6ee7b7 inset; }
   .wide.car { background:linear-gradient(135deg,#7c3aed,#db2777); }
   .wide:active { transform:scale(.97); }
   /* 내 차 정보 */
@@ -333,6 +335,10 @@
   .linkbtn { display:block; border:0; background:none; color:var(--accent2); font-size:12px; padding:4px 0 0; text-align:left; }
   .linkbtn[hidden] { display:none; }
   .upst { font-size:13px; color:var(--muted); line-height:1.5; } .upst b { color:var(--text); }
+  .scs { display:grid; gap:8px; }
+  .sco { text-align:left; border:2px solid transparent; background:var(--card2); color:var(--text); border-radius:14px; padding:12px 14px; }
+  .sco b { display:block; font-size:15px; } .sco span { display:block; font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.45; }
+  .sco.on { border-color:#10b981; background:rgba(16,185,129,.12); }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -375,6 +381,7 @@
   <symbol id="t-export" viewBox="0 0 24 24"><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5" fill="currentColor" fill-opacity=".18"/><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5M13.5 3v5h5v4M13.5 3l5 5M8 12h5M8 15.5h3"/><path d="M15 18h7M19 15l3 3-3 3"/></symbol>
   <symbol id="t-scan" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="16" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M6.5 7.5h6M6.5 11h4M6.5 14.5h3"/><circle cx="16" cy="15.5" r="4" fill="var(--card)"/><circle cx="16" cy="15.5" r="4"/><path d="M19 18.5l2.5 2.5" stroke-width="2.2"/></symbol>
   <symbol id="t-carinfo" viewBox="0 0 24 24"><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5" fill="currentColor" fill-opacity=".18"/><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5M7.5 16h7M4.5 11.5h13"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="15.5" cy="16.5" r="1.8"/><circle cx="19" cy="5" r="3.2" fill="var(--card)"/><path d="M19 3.7v.1M19 5.2v1.6" stroke-width="1.6"/><circle cx="19" cy="5" r="3.2" stroke-width="1.3"/></symbol>
+  <symbol id="t-sim" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M8 21h8M12 17v4"/><path d="M6 13.5h1.3l1.5-2.8 2 5 1.7-3.2 1.2 1H18" stroke-width="1.6"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/></symbol>
 </svg>
@@ -408,11 +415,9 @@
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
-  <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
-
-  <div class="simrow">
-    <label class="switch"><input type="checkbox" id="simOn">시뮬레이터</label>
-    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
+  <div class="wides">
+    <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span>대시보드<small>계기·그래프·주행 기록</small></span></button>
+    <button class="wide sim" id="goSim"><span class="ic"><svg><use href="#t-sim"/></svg></span><span>시뮬레이터<small id="simTileSub">가상 차량으로 시험</small></span></button>
   </div>
 
   <div class="sec-title">진단 기능</div>
@@ -488,6 +493,25 @@
     <div class="hint" style="margin-top:8px">권장 주기는 일반 기준입니다. 차량 사용 설명서와 정비소 안내를 우선하세요. 항목을 눌러 마지막 교체 시점을 입력하세요.</div>
   </div>
   <div class="card"><h2><svg><use href="#i-load"/></svg>검진 기록</h2><div id="hHist"></div></div>
+</div>
+
+<!-- 시뮬레이터 -->
+<div class="page" data-page="sim">
+  <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
+  <div class="carhero" style="background:linear-gradient(135deg,#065f46,#10b981)"><div class="ic"><svg><use href="#t-sim"/></svg></div>
+    <div><b>시뮬레이터</b><span>차와 어댑터 없이 가상 차량으로 앱의 모든 기능을 시험합니다</span></div></div>
+  <div class="card">
+    <h2><svg><use href="#i-car"/></svg>가상 차량 고르기</h2>
+    <div class="scs" id="scList">
+      <button class="sco" data-sc="normal"><b>정상 차량</b><span>고장코드 없음 · 모든 자체 점검 완료 · 값 정상</span></button>
+      <button class="sco" data-sc="mine"><b>센서 고장 (P2432)</b><span>2차 공기 압력 센서 불량 · 영구 코드 P0106 · 감속할 때 MAP·연료 보정이 튐</span></button>
+      <button class="sco" data-sc="leak"><b>진공 누설 (P0171)</b><span>공회전 연료 보정 +14% · 흡기압 높음 · 희박</span></button>
+    </div>
+    <div style="display:none"><input type="checkbox" id="simOn"><select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select></div>
+    <button class="btn primary" id="simGo" style="width:100%;padding:15px;margin-top:10px"><svg><use href="#t-sim"/></svg><span>시뮬레이터 시작</span></button>
+    <div class="hint" id="simState" style="text-align:center;margin-top:8px"></div>
+  </div>
+  <div class="card hint">가상 차량은 70초마다 공회전 → 가속 → 정속 → 감속 → 정차를 반복합니다. 시작한 뒤 홈의 진단 기능과 대시보드를 그대로 쓰면 됩니다. 실제 차로 돌아가려면 [시뮬레이터 중지] 후 [연결]을 누르세요.</div>
 </div>
 
 <!-- 대시보드 -->
@@ -2740,8 +2764,29 @@ $('upTest').onclick = async () => {
 };
 $('upNow').onclick = () => uploadAll(true);
 // 시뮬레이터: 켜면 바로 가상 차량에 연결, 끄면 연결 해제
-$('simOn').addEventListener('change', () => { if ($('simOn').checked) setTimeout(doConnect, 50); else toast('시뮬레이터를 껐습니다 — [연결]로 실제 어댑터에 연결하세요'); });
-$('simSc').addEventListener('change', () => { if ($('simOn').checked) doConnect(); });
+function renderSim() {
+  const on = $('simOn').checked, sc = $('simSc').value;
+  document.querySelectorAll('.sco').forEach(b => b.classList.toggle('on', b.dataset.sc === sc));
+  $('simGo').querySelector('span').textContent = on ? '시뮬레이터 중지' : '시뮬레이터 시작';
+  $('simGo').classList.toggle('primary', !on);
+  $('simState').textContent = on ? `실행 중: ${$('simSc').selectedOptions[0].text} — 홈에서 진단 기능을 써 보세요` : '';
+  $('goSim').classList.toggle('on', on);
+  $('simTileSub').textContent = on ? '실행 중 · ' + $('simSc').selectedOptions[0].text : '가상 차량으로 시험';
+}
+$('goSim').onclick = () => { go('sim'); renderSim(); };
+$('scList').onclick = e => {
+  const b = e.target.closest('.sco'); if (!b) return;
+  $('simSc').value = b.dataset.sc; renderSim();
+  if ($('simOn').checked) doConnect().then(renderSim); // 실행 중이면 바로 바꿔 연결
+};
+$('simGo').onclick = async () => {
+  const on = !$('simOn').checked;
+  $('simOn').checked = on; $('simOn').dispatchEvent(new Event('change')); // 기존 연결 정리
+  renderSim();
+  if (on) { await doConnect(); renderSim(); go('home'); }
+  else toast('시뮬레이터를 중지했습니다 — [연결]로 실제 어댑터에 연결하세요');
+};
+renderSim();
 $('upAuto').onchange = () => { const c = UP.cfg(); c.auto = $('upAuto').checked; UP.set(c); renderUp(); };
 // 자동 업로드: 1분마다 바뀐 것만, 앱을 내릴 때도 한 번
 setInterval(() => { if (UP.cfg().auto) uploadAll(); }, 60000);
