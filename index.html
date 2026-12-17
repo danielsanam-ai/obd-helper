@@ -309,6 +309,17 @@
   .regbar b { display:block; font-size:15px; } .regbar span { font-size:12.5px; color:var(--muted); }
   .regbar > div { flex:1; } .regbar > svg:last-child { color:var(--muted); }
   .regbar[hidden] { display:none; }
+  .mycar { width:100%; display:flex; align-items:center; gap:14px; margin-bottom:12px; padding:16px; border:0; border-radius:18px; text-align:left; color:#fff;
+    background:linear-gradient(135deg,#312e81 0%,#6d28d9 55%,#be185d 100%); box-shadow:0 6px 20px rgba(109,40,217,.25); }
+  .mycar[hidden] { display:none; }
+  .mycar .ic { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; font-size:30px; background:rgba(255,255,255,.16); flex:none; }
+  .mycar .tx { flex:1; min-width:0; }
+  .mycar small { display:block; font-size:11.5px; opacity:.75; letter-spacing:.5px; }
+  .mycar b { display:block; font-size:19px; margin:2px 0 3px; }
+  .mycar span { display:block; font-size:12.5px; opacity:.88; }
+  .mycar .km { display:inline-block; margin-top:7px; padding:3px 10px; border-radius:10px; background:rgba(255,255,255,.16); font-size:13px; font-weight:700; }
+  .mycar .vin { font-family:ui-monospace,monospace; font-size:11.5px; opacity:.75; margin-top:5px; }
+  .mycar > svg:last-child { opacity:.7; }
   .fld[hidden] { display:none; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
@@ -368,6 +379,8 @@
     <button class="btn primary" id="btnInstall">설치</button>
     <button class="x" id="btnInstallX" aria-label="닫기">✕</button>
   </div>
+  <button class="mycar" id="myCar" hidden></button>
+
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
     <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span></div>
@@ -1783,7 +1796,7 @@ $('btnCarSave').onclick = () => {
   for (const [k, id] of Object.entries(CAR_FIELDS)) c[k] = $(id).value.trim();
   c.vin = c.vin.toUpperCase();
   toast(Car.save(c) ? '저장했습니다' : '저장할 수 없습니다 (저장소 사용 불가)');
-  renderCar();
+  renderCar(); if (typeof renderRegBar === 'function') renderRegBar();
 };
 $('goDash').onclick = () => go('dash');
 $('goCar').onclick = () => go('car');
@@ -2092,7 +2105,7 @@ $('btnHealth').onclick = async () => {
   finally { delete b.dataset.busy; b.disabled = false; if (wasAuto) $('autoLive').checked = true; }
 };
 $('hKmSave').onclick = () => {
-  const c = Car.load(); c.km = $('hKm').value.replace(/\D/g, ''); Car.save(c); renderCar(); renderHealth(); toast('주행거리를 저장했습니다');
+  const c = Car.load(); c.km = $('hKm').value.replace(/\D/g, ''); Car.save(c); renderCar(); renderHealth(); renderRegBar(); toast('주행거리를 저장했습니다');
 };
 $('hMaint').addEventListener('click', e => {
   const b = e.target.closest('[data-mt]'); if (!b) return;
@@ -2169,7 +2182,7 @@ $('svcSave').onclick = () => {
   if (e.item === OTHER && !e.part) { toast('기타 항목은 부품 이름을 입력하세요'); return; }
   addService(e);
   $('svcForm').hidden = true;
-  renderService(); renderCar(); renderHomeHealth();
+  renderService(); renderCar(); renderHomeHealth(); renderRegBar();
   toast(`${svcName(e)} 기록을 저장했습니다`);
 };
 $('svcList').addEventListener('click', ev => {
@@ -2311,9 +2324,15 @@ $('regClose').onclick = () => { if (regStep === REG_STEPS || confirm('등록을 
 function renderRegBar() {
   const c = Car.load();
   $('regBar').hidden = !!c.registered;
+  $('myCar').hidden = !c.registered;
+  if (c.registered) $('myCar').innerHTML = `<div class="ic">${icon('car')}</div><div class="tx">
+      <small>내 차</small><b>${c.name || '내 차'}${c.year ? ` <span style="display:inline;font-size:14px;opacity:.8">${c.year}</span>` : ''}</b>
+      <span>${[c.fuel, c.engine, c.trans].filter(Boolean).join(' · ') || '엔진·변속기 정보 없음'}</span>
+      ${c.km ? `<div class="km">${Number(c.km).toLocaleString()} km</div>` : ''}${c.vin ? `<div class="vin">${c.vin}</div>` : ''}</div>${icon('chev')}`;
   $('btnReg').querySelector('span').textContent = c.registered ? '등록 정보 수정' : '내 차 등록';
 }
 $('regBar').onclick = openReg;
+$('myCar').onclick = () => go('car');
 $('btnReg').onclick = openReg;
 renderRegBar();
 
