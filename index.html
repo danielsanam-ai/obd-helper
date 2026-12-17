@@ -237,7 +237,17 @@
   .install .it { flex:1; min-width:0; } .install .it b { display:block; font-size:14.5px; } .install .it span { font-size:12px; color:var(--muted); }
   .install .btn { padding:9px 14px; }
   .install .x { border:0; background:none; color:var(--muted); font-size:15px; padding:4px; }
-  .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86%; text-align:center; }
+  .sheet { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; }
+  .sheet[hidden] { display:none; }
+  .sheet-box { width:100%; max-height:86vh; display:flex; flex-direction:column; background:var(--card); border-radius:20px 20px 0 0; padding:16px 16px calc(14px + env(safe-area-inset-bottom)); animation:up .2s ease; }
+  @keyframes up { from { transform:translateY(30px); opacity:0; } }
+  .sheet-h { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+  .sheet-h div { flex:1; } .sheet-h b { display:block; font-size:16px; } .sheet-h span { font-size:12px; color:var(--muted); }
+  .sheet-h .x { border:0; background:var(--card2); color:var(--muted); width:32px; height:32px; border-radius:50%; font-size:14px; }
+  #sheetText { flex:1; min-height:240px; width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:10px; font-family:ui-monospace,monospace; font-size:12px; line-height:1.5; resize:none; }
+  .sheet-btns { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; margin-top:12px; }
+  .sheet-btns .btn { padding:14px 6px; }
+  .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
 </head>
@@ -462,6 +472,17 @@
   <button data-go="live"><svg><use href="#i-gauge"/></svg>실시간</button>
   <button data-go="hist"><svg><use href="#i-clock"/></svg>기록</button>
 </nav>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-box">
+    <div class="sheet-h"><div><b id="sheetTitle">진단 리포트</b><span id="sheetName"></span></div><button class="x" id="sheetClose" aria-label="닫기">✕</button></div>
+    <textarea id="sheetText" readonly></textarea>
+    <div class="sheet-btns">
+      <button class="btn primary" id="sheetCopy"><svg><use href="#i-file"/></svg>복사</button>
+      <button class="btn" id="sheetShare"><svg><use href="#i-share"/></svg>글로 공유</button>
+      <button class="btn" id="sheetFile"><svg><use href="#i-table"/></svg>파일</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1249,27 +1270,48 @@ function buildCsv(s) {
   return '\uFEFF' + `# 시작 ${fmtTime(dr.start)}\n` + head.join(',') + '\n' + lines.join('\n');
 }
 
-async function shareFile(text, prefix, ext, type) {
+// 내보내기 창: 내용을 보여 주고 [복사] [공유] [파일 저장] 중 고르게 한다
+let sheetData = null;
+function shareFile(text, prefix, ext, type) {
   const d = new Date(), z = n => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
-  const name = `${prefix}-${stamp}.${ext}`;
-  const file = new File([text], name, { type });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      log('공유했습니다: ' + name);
-      return;
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  log('파일을 저장했습니다: ' + name);
+  const name = `${prefix}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${ext}`;
+  sheetData = { text, name, type };
+  $('sheetTitle').textContent = ext === 'csv' ? '주행 기록 (CSV)' : '진단 리포트';
+  $('sheetName').textContent = name + ` · ${text.split('\n').length}줄`;
+  $('sheetText').value = text.replace(/^\uFEFF/, '');
+  $('sheet').hidden = false;
+  document.body.style.overflow = 'hidden';
 }
+function closeSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const ta = $('sheetText'); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); // 예비 방법
+  try { return document.execCommand('copy'); } catch (e) { return false; }
+}
+$('sheetCopy').onclick = async () => {
+  const ok = await copyText($('sheetText').value);
+  toast(ok ? '복사했습니다 — 카카오톡·메모에 붙여넣기 하세요' : '복사하지 못했습니다. 글자를 길게 눌러 전체 선택 후 복사하세요', 3000);
+  if (ok) log('클립보드에 복사: ' + sheetData.name);
+};
+$('sheetShare').onclick = async () => {
+  const { text, name, type } = sheetData;
+  try {
+    if (navigator.share) { await navigator.share({ title: name, text: text.replace(/^\uFEFF/, '') }); log('글로 공유: ' + name); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  toast('이 브라우저는 공유를 지원하지 않습니다. [복사]를 쓰세요');
+};
+$('sheetFile').onclick = async () => {
+  const { text, name, type } = sheetData, file = new File([text], name, { type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); log('파일 공유: ' + name); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  log('파일을 저장했습니다: ' + name); toast('다운로드 폴더에 저장했습니다');
+};
+$('sheetClose').onclick = closeSheet;
+$('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
 // ---------- 내보내기 ----------
 function buildReport(src) {
