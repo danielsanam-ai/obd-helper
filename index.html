@@ -56,9 +56,10 @@
   /* 기능 타일 */
   .sec-title { font-size:13px; color:var(--muted); margin:18px 2px 8px; font-weight:600; }
   .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:7px; padding:16px 6px 13px; border:0; border-radius:16px; background:var(--card); color:var(--text); font-size:13.5px; font-weight:600; transition:transform .1s; }
-  .tile .ic { width:44px; height:44px; border-radius:13px; display:grid; place-items:center; font-size:22px; }
-  .tile .desc { font-size:11px; color:var(--muted); font-weight:400; }
+  .tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:16px 6px 14px; border:0; border-radius:18px; background:var(--card); color:var(--text); font-size:14.5px; font-weight:700; transition:transform .1s; }
+  .tile .ic { width:64px; height:64px; border-radius:18px; display:grid; place-items:center; font-size:36px; }
+  .tile .ic svg { stroke-width:1.7; }
+  .tile .desc { font-size:11.5px; color:var(--muted); font-weight:400; margin-top:-3px; }
   .tile.dtc .ic { background:rgba(239,68,68,.15); color:#f87171; }
   .tile.hl .ic { background:rgba(34,197,94,.15); color:#4ade80; }
   .tile.live .ic { background:rgba(59,130,246,.15); color:var(--accent2); }
@@ -355,6 +356,12 @@
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
   <symbol id="i-term" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+  <symbol id="t-health" viewBox="0 0 24 24"><path d="M12 20.5s-7.6-4.5-9.4-9.4C1.4 7.8 3.4 4.5 6.8 4.5c2.1 0 3.6 1.1 4.4 2.4L12 8l.8-1.1c.8-1.3 2.3-2.4 4.4-2.4 3.4 0 5.4 3.3 4.2 6.6-1.8 4.9-9.4 9.4-9.4 9.4z" fill="currentColor" fill-opacity=".18"/><path d="M5 12h3.2l1.6-2.6 2.6 5 1.8-2.9H19"/></symbol>
+  <symbol id="t-cel" viewBox="0 0 24 24"><path d="M5.5 8.5h3l1.5-2h5v2h1.5l2 2h1.5V9h2v8h-2v-1.5h-1.5L16 18.5H9l-3.5-3V8.5z" fill="currentColor" fill-opacity=".18"/><path d="M1.5 10.5v5M1.5 13h4"/><path d="M12.5 10v3.3M12.5 15.6v.1" stroke-width="2.4"/></symbol>
+  <symbol id="t-speedo" viewBox="0 0 24 24"><path d="M3.7 18.5a9.5 9.5 0 1 1 16.6 0z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M3.7 18.5a9.5 9.5 0 1 1 16.6 0"/><path d="M12 5v1.8M5.6 8.1l1.3 1.3M18.4 8.1l-1.3 1.3M3.5 14h1.8M18.7 14h1.8" stroke-width="1.6"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="t-list" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="17" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 3h6v3H9z" fill="currentColor"/><path d="M7.5 11l1.5 1.5 2.5-2.5M14 11.3h3M7.5 16.5l1.5 1.5 2.5-2.5M14 16.8h3"/></symbol>
+  <symbol id="t-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6v6.9M9.5 11.3 2.8 10M14.5 11.3 21.2 10"/><circle cx="19.5" cy="4.5" r="2.6" fill="#f43f5e" stroke="var(--card)" stroke-width="1.4"/></symbol>
+  <symbol id="t-export" viewBox="0 0 24 24"><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5" fill="currentColor" fill-opacity=".18"/><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5M13.5 3v5h5v4M13.5 3l5 5M8 12h5M8 15.5h3"/><path d="M15 18h7M19 15l3 3-3 3"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/></symbol>
 </svg>
@@ -401,13 +408,13 @@
 
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
-    <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#i-ok"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
-    <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#i-engine"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
-    <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#i-gauge"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
-    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
-    <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#i-rec"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
+    <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#t-health"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
+    <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#t-cel"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
+    <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#t-speedo"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
+    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#t-list"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
+    <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#t-wheel"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
     <button class="tile clr" id="btnClear" disabled style="display:none"><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
-    <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#i-share"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
+    <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#t-export"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
   </div>
 
   <div class="sec-title">최근 진단 요약</div>
