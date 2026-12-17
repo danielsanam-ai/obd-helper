@@ -349,8 +349,6 @@
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
-  <button class="hh" id="homeHealth"></button>
-
   <div class="wides">
     <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#i-speed"/></svg></span><span>대시보드<small>속도·RPM·그래프</small></span></button>
     <button class="wide car" id="goCar"><span class="ic"><svg><use href="#i-car"/></svg></span><span>내 차 정보<small>차대번호·ECU·메모</small></span></button>
@@ -2003,11 +2001,8 @@ function renderHomeHealth() {
   const last = LS.get(HEALTH_KEY, [])[0], T = todoList().filter(t => t.level >= 2);
   $('tileHealthDesc').textContent = last ? `${last.score}점 · ${LEVEL[last.level].name}` : '검진·점검 예고';
   $('tileHealthDesc').style.color = last ? LEVEL[last.level].color : '';
-  $('homeHealth').innerHTML = `<div class="hh-l">${last ? hpRing(last.score, last.level) : `<div class="hh-ic">${icon('ok')}</div>`}</div>
-    <div class="hh-r"><b>내 차 건강</b><span>${last ? `${LEVEL[last.level].name} · ${fmtTime(last.time)}` : '아직 검진 전 — 눌러서 검진하기'}</span>
-    ${T.length ? `<em>앞으로 점검할 것 ${T.length}개</em>` : last ? '<em class="ok">미리 챙길 것 없음</em>' : ''}</div>${icon('chev')}`;
 }
-$('homeHealth').onclick = $('tileHealth').onclick = () => { go('health'); renderHealth(); };
+$('tileHealth').onclick = () => { go('health'); renderHealth(); };
 $('btnHealth').onclick = async () => {
   if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
   const b = $('btnHealth'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true;
