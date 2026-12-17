@@ -209,6 +209,21 @@
   .kv:last-child { border-bottom:0; }
   .kv span:first-child { color:var(--muted); flex:none; }
   .kv span:last-child { text-align:right; font-family:ui-monospace,monospace; word-break:break-all; }
+  .sub-t { font-size:12.5px; color:var(--muted); font-weight:600; margin:2px 2px 8px; }
+  .search { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:8px; }
+  .search:focus { outline:none; border-color:var(--accent); }
+  #plist details { border-bottom:1px solid var(--line); }
+  #plist summary { display:flex; align-items:center; gap:8px; padding:12px 2px; font-size:14.5px; font-weight:600; list-style:none; cursor:pointer; }
+  #plist summary::-webkit-details-marker { display:none; }
+  #plist summary svg { font-size:17px; color:var(--accent2); }
+  #plist summary svg:last-child { margin-left:6px; color:var(--muted); transition:transform .2s; font-size:15px; }
+  #plist details[open] summary svg:last-child { transform:rotate(90deg); }
+  #plist .cnt { margin-left:auto; font-size:12px; color:var(--muted); font-weight:500; background:var(--card2); padding:2px 8px; border-radius:10px; }
+  .prow { display:flex; align-items:center; gap:8px; padding:8px 2px 8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .prow .pn { flex:1; min-width:0; }
+  .prow .pv { font-variant-numeric:tabular-nums; font-weight:600; text-align:right; }
+  .star { border:0; background:none; color:rgba(255,255,255,.2); font-size:19px; padding:0 4px; line-height:1; }
+  .star.on { color:#fbbf24; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -283,7 +298,7 @@
     <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#i-gauge"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
     <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#i-check"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
     <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#i-rec"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
-    <button class="tile clr" id="btnClear" disabled><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
+    <button class="tile clr" id="btnClear" disabled style="display:none"><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
     <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#i-share"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
   </div>
 
@@ -387,8 +402,15 @@
         <label class="switch"><input type="checkbox" id="autoLive">자동</label>
         <button class="btn" data-proxy="btnLive"><svg><use href="#i-refresh"/></svg></button>
       </span></h2>
-    <div id="liveBox" hidden><div class="gauges" id="live"></div></div>
-    <div class="empty" id="liveEmpty"><svg><use href="#i-gauge"/></svg>새로고침을 누르거나 [자동]을 켜면<br>센서 값을 계기판으로 보여 줍니다.</div>
+    <div id="liveBox" hidden>
+      <div class="hint" id="liveCount" style="margin-bottom:8px"></div>
+      <div class="sub-t">★ 즐겨찾기</div>
+      <div class="gauges" id="live"></div>
+      <div class="sub-t" style="margin-top:14px">전체 값 <span class="hint">— 분류를 펼치면 읽습니다</span></div>
+      <input id="pq" class="search" placeholder="이름으로 찾기 (예: 산소, 온도, 트림)" autocomplete="off">
+      <div id="plist"></div>
+    </div>
+    <div class="empty" id="liveEmpty"><svg><use href="#i-gauge"/></svg>새로고침을 누르면 이 차가 지원하는 값을 모두 찾아<br>분류별로 보여 줍니다. ★로 즐겨찾기를 고정하세요.</div>
   </div>
   <div class="card">
     <h2><svg><use href="#i-rec"/></svg>주행 기록<span class="act"><button class="btn" data-proxy="btnRec" id="recProxy"><svg><use href="#i-rec"/></svg><span>시작</span></button></span></h2>
@@ -465,6 +487,9 @@ const SIM_SCENARIOS = {
   leak:   { name: '진공 누설 (희박)', conf: ['P0171'], pend: ['P0171'], perm: ['P0171'],
             incomplete: ['cat', 'o2'], idleStft: 14, ltft: 12.5, idleMap: 38 },
 };
+// 가상 차량이 지원하는 PID (파사트 2.5 MPI 비슷하게: MAF 없음, MAP 방식)
+const SIM_SUP = ['01', '03', '04', '05', '06', '07', '0B', '0C', '0D', '0E', '0F', '11', '12', '13', '14', '15', '1C', '1F', '20',
+  '21', '2E', '2F', '30', '31', '33', '3C', '3E', '40', '41', '42', '43', '44', '45', '46', '47', '49', '4A', '4C', '4D', '4E', '51'];
 class SimElm {
   constructor(key) {
     this.sc = SIM_SCENARIOS[key] || SIM_SCENARIOS.mine;
@@ -523,9 +548,12 @@ class SimElm {
     if (cmd === '0902') return '490201' + asc('WVWZZZ3CZDE000001'); // 가상 차대번호
     if (cmd === '0904') return '490401' + asc('07K906032HE 0010');
     if (cmd === '090A') return '490A01' + asc('ECM0-EngineControl');
-    if (cmd === '0120') return '4120A005B011';
-    if (cmd === '0140') return '4140FED00400';
-    if (cmd === '0100') return '4100BE3FA813';
+    if (['0100', '0120', '0140', '0160'].includes(cmd)) {
+      const base = parseInt(P, 16), bits = [0, 0, 0, 0];
+      for (const x of SIM_SUP) { const n = parseInt(x, 16) - base - 1; if (n >= 0 && n < 32) bits[n >> 3] |= 0x80 >> (n & 7); }
+      if (SIM_SUP.some(x => parseInt(x, 16) > base + 32)) bits[3] |= 1;
+      return bits.some(Boolean) ? '41' + P + bits.map(b => h(b)).join('') : 'NO DATA';
+    }
     if (cmd === '0101') {
       const inc = k => (this.incomplete.has(k) ? 1 : 0);
       const A = (this.conf.length ? 0x80 : 0) | this.conf.length;
@@ -539,6 +567,14 @@ class SimElm {
       '04': () => pct(s.load), '05': () => h(s.ect + 40), '06': () => trim(s.stft), '07': () => trim(s.ltft),
       '0B': () => h(s.map), '0C': () => h(s.rpm * 4, 4), '0D': () => h(s.speed), '0F': () => h(s.iat + 40),
       '11': () => pct(s.tps), '33': () => h(s.baro), '42': () => h(s.volt * 1000, 4),
+      '03': () => h(s.speed > 0 && s.tps < 13 ? 4 : 2) + '00', '0E': () => h((12 + s.rpm / 400 + 64) * 2), '12': () => '04', '13': () => '03',
+      '14': () => h((0.45 + 0.4 * Math.sin(Date.now() / 300)) * 200) + trim(s.stft), '15': () => h(0.68 * 200 + Math.random() * 6) + 'FF',
+      '1C': () => '03', '1F': () => h((Date.now() - this.t0) / 1000, 4), '21': () => h(this.conf.length ? 412 : 0, 4),
+      '2E': () => pct(s.speed > 0 ? 18 : 0), '2F': () => pct(58), '30': () => h(this.clearedAt ? 1 : 87), '31': () => h(this.clearedAt ? 3 : 2380, 4),
+      '3C': () => h((Math.min(650, 250 + (Date.now() - this.t0) / 100) + 40) * 10, 4), '3E': () => h((Math.min(520, 200 + (Date.now() - this.t0) / 120) + 40) * 10, 4),
+      '43': () => h(s.load * 255 / 100, 4), '44': () => h(32768, 4), '45': () => pct(s.tps - 11), '46': () => h(5 + 40),
+      '47': () => pct(s.tps + 4), '49': () => pct((s.tps - 12.9) * 1.6 + 15), '4A': () => pct((s.tps - 12.9) * 0.8 + 7.5), '4C': () => pct(s.tps - 10),
+      '4D': () => h(this.conf.length ? 380 : 0, 4), '4E': () => h(this.clearedAt ? (Date.now() - this.clearedAt) / 60000 : 5200, 4), '51': () => '01',
     };
     if (cmd.startsWith('01') && map[P]) return '41' + P + map[P]();
     return 'NO DATA';
@@ -677,17 +713,116 @@ OBD.monitors = function (d) {
   };
 };
 
-const LIVE = [
-  ['0C', '엔진 RPM', d => ((d[0] * 256 + d[1]) / 4).toFixed(0) + ' rpm'],
-  ['05', '냉각수 온도', d => (d[0] - 40) + ' ℃'],
-  ['0B', 'MAP 흡기압', d => d[0] + ' kPa'],
-  ['33', '대기압', d => d[0] + ' kPa'],
-  ['06', '단기 연료 트림', d => ((d[0] - 128) * 100 / 128).toFixed(1) + ' %'],
-  ['07', '장기 연료 트림', d => ((d[0] - 128) * 100 / 128).toFixed(1) + ' %'],
-  ['0F', '흡기 온도', d => (d[0] - 40) + ' ℃'],
-  ['11', '스로틀 위치', d => (d[0] * 100 / 255).toFixed(1) + ' %'],
-  ['42', '모듈 전압', d => ((d[0] * 256 + d[1]) / 1000).toFixed(2) + ' V'],
+// ---------- 표준 OBD-II 실시간 값 목록 (모드 01) ----------
+// [PID, 이름, 분류, 단위, 계산(A,B,C,D), 소수 자리, 최소, 최대]
+const W = (a, b) => a * 256 + b;
+const FUELSYS = { 1: '개방 루프 (냉간)', 2: '폐쇄 루프 (정상)', 4: '개방 루프 (가속·감속)', 8: '개방 루프 (고장)', 16: '폐쇄 루프 (센서 이상)' };
+const AIRSTAT = { 1: '촉매 앞으로 분사', 2: '촉매 뒤로 분사', 4: '꺼짐 / 외기', 8: '진단용 펌프 작동' };
+const OBDSTD = { 1: 'OBD-II (CARB)', 2: 'OBD (EPA)', 3: 'OBD + OBD-II', 6: 'EOBD (유럽)', 7: 'EOBD + OBD-II', 9: 'EOBD + OBD + OBD-II', 11: 'JOBD (일본)', 13: 'JOBD + EOBD + OBD-II' };
+const FUELTYPE = { 1: '가솔린', 2: '메탄올', 3: '에탄올', 4: '디젤', 5: 'LPG', 6: 'CNG', 8: '전기', 9: '바이퓨얼 가솔린' };
+const O2POS = ['B1S1', 'B1S2', 'B1S3', 'B1S4', 'B2S1', 'B2S2', 'B2S3', 'B2S4'];
+const PIDS = [
+  ['0C', '엔진 RPM', '엔진', 'rpm', (a, b) => W(a, b) / 4, 0, 0, 7000],
+  ['0D', '차량 속도', '엔진', 'km/h', a => a, 0, 0, 200],
+  ['04', '엔진 부하', '엔진', '%', a => a * 100 / 255, 1, 0, 100],
+  ['43', '절대 부하', '엔진', '%', (a, b) => W(a, b) * 100 / 255, 1, 0, 100],
+  ['0E', '점화 시기', '엔진', '°', a => a / 2 - 64, 1, -20, 50],
+  ['1F', '시동 후 시간', '엔진', '초', (a, b) => W(a, b), 0],
+  ['61', '운전자 요구 토크', '엔진', '%', a => a - 125, 0, 0, 100],
+  ['62', '실제 엔진 토크', '엔진', '%', a => a - 125, 0, 0, 100],
+  ['63', '기준 토크', '엔진', 'Nm', (a, b) => W(a, b), 0],
+  ['5C', '엔진 오일 온도', '온도', '℃', a => a - 40, 0, 40, 140],
+
+  ['0B', 'MAP 흡기압', '흡기·스로틀', 'kPa', a => a, 0, 0, 105],
+  ['33', '대기압', '흡기·스로틀', 'kPa', a => a, 0, 60, 110],
+  ['10', '공기량 (MAF)', '흡기·스로틀', 'g/s', (a, b) => W(a, b) / 100, 2, 0, 200],
+  ['11', '스로틀 위치', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['45', '상대 스로틀', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['47', '스로틀 위치 B', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['48', '스로틀 위치 C', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['4C', '스로틀 명령값', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['49', '가속 페달 D', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['4A', '가속 페달 E', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['4B', '가속 페달 F', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+  ['5A', '상대 페달 위치', '흡기·스로틀', '%', a => a * 100 / 255, 1, 0, 100],
+
+  ['03', '연료 시스템 상태', '연료', '', a => FUELSYS[a] || `코드 ${a}`],
+  ['06', '단기 연료 트림 (뱅크1)', '연료', '%', a => (a - 128) * 100 / 128, 1, -25, 25],
+  ['07', '장기 연료 트림 (뱅크1)', '연료', '%', a => (a - 128) * 100 / 128, 1, -25, 25],
+  ['08', '단기 연료 트림 (뱅크2)', '연료', '%', a => (a - 128) * 100 / 128, 1, -25, 25],
+  ['09', '장기 연료 트림 (뱅크2)', '연료', '%', a => (a - 128) * 100 / 128, 1, -25, 25],
+  ['44', '목표 공연비 (람다)', '연료', 'λ', (a, b) => W(a, b) * 2 / 65536, 3, 0.7, 1.3],
+  ['0A', '연료 압력', '연료', 'kPa', a => a * 3, 0, 0, 765],
+  ['22', '연료 레일 압력 (흡기 대비)', '연료', 'kPa', (a, b) => W(a, b) * 0.079, 1],
+  ['23', '연료 레일 압력', '연료', 'kPa', (a, b) => W(a, b) * 10, 0],
+  ['59', '연료 레일 절대 압력', '연료', 'kPa', (a, b) => W(a, b) * 10, 0],
+  ['2F', '연료 잔량', '연료', '%', a => a * 100 / 255, 0, 0, 100],
+  ['5E', '연료 소모율', '연료', 'L/h', (a, b) => W(a, b) / 20, 1, 0, 30],
+  ['5D', '분사 시기', '연료', '°', (a, b) => W(a, b) / 128 - 210, 1],
+  ['51', '연료 종류', '연료', '', a => FUELTYPE[a] || `코드 ${a}`],
+  ['52', '에탄올 비율', '연료', '%', a => a * 100 / 255, 0, 0, 100],
+
+  ['05', '냉각수 온도', '온도', '℃', a => a - 40, 0, 40, 130],
+  ['0F', '흡기 온도', '온도', '℃', a => a - 40, 0, -20, 80],
+  ['46', '외기 온도', '온도', '℃', a => a - 40, 0, -30, 50],
+  ['3C', '촉매 온도 B1S1', '온도', '℃', (a, b) => W(a, b) / 10 - 40, 0, 0, 1000],
+  ['3D', '촉매 온도 B2S1', '온도', '℃', (a, b) => W(a, b) / 10 - 40, 0, 0, 1000],
+  ['3E', '촉매 온도 B1S2', '온도', '℃', (a, b) => W(a, b) / 10 - 40, 0, 0, 1000],
+  ['3F', '촉매 온도 B2S2', '온도', '℃', (a, b) => W(a, b) / 10 - 40, 0, 0, 1000],
+
+  ...O2POS.map((p, i) => [(0x14 + i).toString(16).toUpperCase(), `산소 센서 ${p} 전압`, '산소 센서', 'V', a => a / 200, 3, 0, 1.1]),
+  ...O2POS.map((p, i) => [(0x24 + i).toString(16).toUpperCase(), `산소 센서 ${p} 람다`, '산소 센서', 'λ', (a, b) => W(a, b) * 2 / 65536, 3, 0.7, 1.3]),
+  ...O2POS.map((p, i) => [(0x34 + i).toString(16).toUpperCase(), `광대역 산소 센서 ${p} 람다`, '산소 센서', 'λ', (a, b) => W(a, b) * 2 / 65536, 3, 0.7, 1.3]),
+
+  ['12', '2차 공기 상태', '배출가스', '', a => AIRSTAT[a] || `코드 ${a}`],
+  ['2C', 'EGR 명령값', '배출가스', '%', a => a * 100 / 255, 1, 0, 100],
+  ['2D', 'EGR 오차', '배출가스', '%', a => (a - 128) * 100 / 128, 1, -100, 100],
+  ['2E', '증발가스 퍼지 명령', '배출가스', '%', a => a * 100 / 255, 1, 0, 100],
+  ['32', '증발가스 압력', '배출가스', 'Pa', (a, b) => ((W(a, b) << 16) >> 16) / 4, 1],
+
+  ['42', '모듈 전압', '전기', 'V', (a, b) => W(a, b) / 1000, 2, 10, 15.5],
+  ['5B', '하이브리드 배터리 잔량', '전기', '%', a => a * 100 / 255, 0, 0, 100],
+
+  ['21', '경고등 켜진 뒤 주행거리', '주행·기록', 'km', (a, b) => W(a, b), 0],
+  ['4D', '경고등 켜진 뒤 시간', '주행·기록', '분', (a, b) => W(a, b), 0],
+  ['31', '코드 삭제 뒤 주행거리', '주행·기록', 'km', (a, b) => W(a, b), 0],
+  ['4E', '코드 삭제 뒤 시간', '주행·기록', '분', (a, b) => W(a, b), 0],
+  ['30', '코드 삭제 뒤 워밍업 횟수', '주행·기록', '회', a => a, 0],
+  ['A6', '누적 주행거리', '주행·기록', 'km', (a, b, c, d) => (a * 16777216 + b * 65536 + c * 256 + d) / 10, 1],
+  ['1C', 'OBD 규격', '주행·기록', '', a => OBDSTD[a] || `코드 ${a}`],
 ];
+const PID_MAP = Object.fromEntries(PIDS.map(p => [p[0], p]));
+const PID_CATS = ['엔진', '흡기·스로틀', '연료', '온도', '산소 센서', '배출가스', '전기', '주행·기록'];
+const CAT_IC = { '엔진': 'gauge', '흡기·스로틀': 'wind', '연료': 'fuel', '온도': 'temp', '산소 센서': 'load', '배출가스': 'flag', '전기': 'bolt', '주행·기록': 'clock' };
+const FAV_KEY = 'obd_fav_v1';
+const FAV_DEFAULT = ['0C', '05', '0B', '33', '06', '07', '0F', '11', '42'];
+const Fav = {
+  get() { try { const v = JSON.parse(localStorage.getItem(FAV_KEY)); return Array.isArray(v) ? v : [...FAV_DEFAULT]; } catch (e) { return [...FAV_DEFAULT]; } },
+  set(v) { try { localStorage.setItem(FAV_KEY, JSON.stringify(v)); } catch (e) {} },
+};
+function fmtPid(p, d) {
+  const v = p[4](d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, d[3] ?? 0);
+  return typeof v === 'number' ? `${v.toFixed(p[5] ?? 0)}${p[3] ? ' ' + p[3] : ''}` : v;
+}
+// 차가 지원하는 PID 찾기 (0100, 0120, 0140 ... 비트맵, 응답한 ECU 전부 합침)
+async function discoverPids() {
+  const sup = new Set();
+  for (let base = 0; base <= 0xC0; base += 0x20) {
+    const p = base.toString(16).toUpperCase().padStart(2, '0');
+    let any = false, more = false;
+    try {
+      for (const d of OBD.pidAll(await elm.send('01' + p, 4000), p)) {
+        if (d.length < 4) continue;
+        any = true;
+        for (let i = 0; i < 32; i++) if (d[i >> 3] & (0x80 >> (i & 7))) sup.add((base + i + 1).toString(16).toUpperCase().padStart(2, '0'));
+        if (d[3] & 1) more = true;
+      }
+    } catch (e) {}
+    if (!any || !more) break;
+  }
+  return sup;
+}
+
 
 // 고장코드 종류 설명
 const DTC_KIND = { '확정': '경고등을 켠 코드', '대기 중': '한 번 감지됨, 다음 주행에서 재확인', '영구': '수리 후 자기진단을 통과해야 지워짐' };
@@ -777,6 +912,7 @@ $('btnConnect').onclick = async () => {
     isCan = OBD.isCan(dpn);
     const volt = await elm.send('ATRV');
     log(`연결 완료 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''} · 배터리 ${volt}`);
+    Live.sup = null; Live.vals = {};
     session = newSession();
     session.adapter = { name: elm.device.name, protocol: dpn, can: isCan, battery: volt }; // 읽은 결과가 생길 때 저장
     setConnected(true);
@@ -862,22 +998,72 @@ $('btnMon').onclick = async () => {
   } catch (e) { log('자체 점검 읽기 실패: ' + e.message); }
 };
 
+// ---------- 실시간 값 화면 ----------
+const Live = { sup: null, vals: {}, query: '' };
+function liveRowHtml(p) {
+  const fav = Fav.get().includes(p[0]);
+  return `<div class="prow" data-pid="${p[0]}"><button class="star ${fav ? 'on' : ''}" data-star="${p[0]}" aria-label="즐겨찾기">★</button>
+    <span class="pn">${p[1]}</span><span class="pv" id="v_${p[0]}">${Live.vals[p[0]] ?? '-'}</span></div>`;
+}
+function renderLiveList() {
+  const sup = Live.sup, q = Live.query.trim();
+  $('liveCount').textContent = sup ? `이 차가 지원하는 값 ${[...sup].filter(x => PID_MAP[x]).length}개` : '';
+  if (!sup) return;
+  const favs = Fav.get().filter(x => PID_MAP[x]);
+  $('live').innerHTML = favs.map(x => gaugeHtml(x, PID_MAP[x][1], Live.vals[x] ?? (sup.has(x) ? '-' : '지원 안 함'))).join('')
+    || '<div class="hint" style="grid-column:span 2">아래 목록에서 ★를 누르면 여기에 계기 카드로 고정됩니다.</div>';
+  const open = new Set([...document.querySelectorAll('#plist details[open]')].map(d => d.dataset.cat));
+  $('plist').innerHTML = PID_CATS.map(cat => {
+    const items = PIDS.filter(p => p[2] === cat && sup.has(p[0]) && (!q || p[1].includes(q) || p[0] === q.toUpperCase()));
+    if (!items.length) return '';
+    return `<details data-cat="${cat}" ${open.has(cat) || q ? 'open' : ''}><summary>${icon(CAT_IC[cat])}${cat}<span class="cnt">${items.length}</span>${icon('chev')}</summary>
+      ${items.map(liveRowHtml).join('')}</details>`;
+  }).join('') || '<div class="hint" style="padding:10px 2px">검색 결과가 없습니다.</div>';
+}
+function setLiveVal(pid, val) {
+  Live.vals[pid] = val;
+  const r = document.getElementById('v_' + pid); if (r) r.textContent = val;
+  const g = document.getElementById('g_' + pid);
+  if (g) g.outerHTML = gaugeHtml(pid, PID_MAP[pid]?.[1] || pid, val);
+  if (pid === '42') setBat(val);
+}
+async function readPid(pid) {
+  const p = PID_MAP[pid];
+  try {
+    const d = OBD.pid(await elm.send('01' + pid, 2000), pid);
+    setLiveVal(pid, d && d.length ? fmtPid(p, d) : '응답 없음');
+  } catch (e) { setLiveVal(pid, '응답 없음'); }
+}
+// 읽을 대상: 즐겨찾기 + 펼쳐 둔 분류 (전부 읽으면 한 바퀴가 너무 느림)
+function liveTargets() {
+  const sup = Live.sup, set = new Set(Fav.get().filter(x => sup.has(x) && PID_MAP[x]));
+  document.querySelectorAll('#plist details[open] .prow').forEach(r => set.add(r.dataset.pid));
+  return [...set];
+}
 $('btnLive').onclick = async () => {
-  const box = $('live'); $('liveBox').hidden = false; $('liveEmpty').hidden = true;
-  const liveRec = { time: new Date().toISOString(), values: [] };
-  for (const [pid, name, calc] of LIVE) {
-    let val;
-    try {
-      const d = OBD.pid(await elm.send('01' + pid), pid);
-      val = d && d.length ? calc(d) : '지원 안 함';
-    } catch (e) { val = '응답 없음'; }
-    liveRec.values.push([name, val]);
-    const html = gaugeHtml(pid, name, val), el = document.getElementById('g_' + pid);
-    if (el) el.outerHTML = html; else box.insertAdjacentHTML('beforeend', html);
-    if (pid === '42') setBat(val);
+  $('liveBox').hidden = false; $('liveEmpty').hidden = true;
+  if (!Live.sup) {
+    $('liveCount').textContent = '이 차가 지원하는 값을 찾는 중…';
+    Live.sup = await discoverPids();
+    if (session?.adapter) session.adapter.pids = Live.sup.size;
+    log(`지원 PID ${Live.sup.size}개: ${[...Live.sup].join(' ')}`);
+    renderLiveList();
   }
-  setReport('live', liveRec);
+  for (const pid of liveTargets()) await readPid(pid);
+  setReport('live', { time: new Date().toISOString(), values: Object.entries(Live.vals).filter(([k]) => PID_MAP[k]).map(([k, v]) => [PID_MAP[k][1], v]) });
 };
+$('pq').oninput = e => { Live.query = e.target.value; renderLiveList(); };
+$('plist').addEventListener('toggle', async e => {
+  if (!e.target.open || !elm || $('autoLive').checked) return;
+  for (const r of e.target.querySelectorAll('.prow')) await readPid(r.dataset.pid); // 펼치면 바로 읽기
+}, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-star]'); if (!b) return;
+  const id = b.dataset.star, f = Fav.get(), i = f.indexOf(id);
+  i >= 0 ? f.splice(i, 1) : f.push(id);
+  Fav.set(f); renderLiveList();
+  toast(i >= 0 ? '즐겨찾기에서 뺐습니다' : '즐겨찾기에 넣었습니다 — 맨 위 계기 카드');
+});
 
 // 계기 카드: 아이콘·범위·경고 기준
 const GAUGE = {
@@ -892,7 +1078,8 @@ const GAUGE = {
   '42': { ic: 'bolt', min: 10, max: 15.5, warn: v => v < 12.2 || v > 14.9, bad: v => v < 11.5 || v > 15.3 },
 };
 function gaugeHtml(pid, name, val) {
-  const g = GAUGE[pid] || { ic: 'gauge', min: 0, max: 100 };
+  const P = PID_MAP[pid];
+  const g = GAUGE[pid] || { ic: P ? CAT_IC[P[2]] : 'gauge', min: P?.[6] ?? 0, max: P?.[7] ?? 100 };
   const n = parseFloat(val), unit = String(val).replace(/^[-\d.\s]+/, '');
   if (isNaN(n)) return `<div class="g na" id="g_${pid}"><div class="n">${icon(g.ic)}${name}</div><div class="v">${val}</div></div>`;
   const cls = g.bad?.(n) ? 'bad' : g.warn?.(n) ? 'warn' : '';
