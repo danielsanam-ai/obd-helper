@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <title>OBD 진단 도우미</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OBD 도우미">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root {
     --bg:#0b0d12; --card:#151922; --card2:#1c212c; --line:rgba(255,255,255,.07);
@@ -224,6 +231,12 @@
   .prow .pv { font-variant-numeric:tabular-nums; font-weight:600; text-align:right; }
   .star { border:0; background:none; color:rgba(255,255,255,.2); font-size:19px; padding:0 4px; line-height:1; }
   .star.on { color:#fbbf24; }
+  .install { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 12px; border-radius:16px; margin-bottom:12px; background:linear-gradient(135deg,rgba(29,78,216,.35),rgba(14,165,233,.25)); border:1px solid rgba(96,165,250,.35); }
+  .install[hidden] { display:none; }
+  .install img { width:42px; height:42px; border-radius:11px; flex:none; }
+  .install .it { flex:1; min-width:0; } .install .it b { display:block; font-size:14.5px; } .install .it span { font-size:12px; color:var(--muted); }
+  .install .btn { padding:9px 14px; }
+  .install .x { border:0; background:none; color:var(--muted); font-size:15px; padding:4px; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:9; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -276,6 +289,12 @@
 
 <!-- 홈 -->
 <div class="page on" data-page="home">
+  <div class="install" id="installBar" hidden>
+    <img src="icons/icon-192.png" alt="">
+    <div class="it"><b>휴대폰에 앱으로 설치</b><span id="installSub">홈 화면 아이콘으로 바로 실행</span></div>
+    <button class="btn primary" id="btnInstall">설치</button>
+    <button class="x" id="btnInstallX" aria-label="닫기">✕</button>
+  </div>
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
     <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span></div>
@@ -1566,6 +1585,35 @@ $('goDash').onclick = () => go('dash');
 $('goCar').onclick = () => go('car');
 document.querySelectorAll('[data-go-btn]').forEach(b => (b.onclick = () => go(b.dataset.goBtn)));
 renderCar();
+
+// ---------- 앱 설치 (PWA) ----------
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+function showInstall(sub) {
+  if (isStandalone()) return;
+  try { if (localStorage.getItem('obd_install_x') === '1') return; } catch (e) {}
+  if (sub) $('installSub').textContent = sub;
+  $('installBar').hidden = false;
+}
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(e => log('오프라인 기능 등록 실패: ' + e.message));
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
+addEventListener('appinstalled', () => { $('installBar').hidden = true; installEvt = null; toast('설치했습니다 — 홈 화면의 OBD 도우미 아이콘으로 여세요', 3500); });
+$('btnInstall').onclick = async () => {
+  if (installEvt) {
+    installEvt.prompt();
+    const r = await installEvt.userChoice; installEvt = null;
+    if (r.outcome === 'accepted') $('installBar').hidden = true;
+  } else if (/iPhone|iPad/.test(navigator.userAgent)) {
+    toast('Safari 아래 공유 버튼 → [홈 화면에 추가]를 누르세요 (블루투스 연결은 안드로이드만 가능)', 5000);
+  } else {
+    toast('Chrome 오른쪽 위 ⋮ → [앱 설치] 또는 [홈 화면에 추가]를 누르세요', 5000);
+  }
+};
+$('btnInstallX').onclick = () => { $('installBar').hidden = true; try { localStorage.setItem('obd_install_x', '1'); } catch (e) {} };
+// 설치 이벤트가 안 오는 경우(아이폰, 이미 설치 가능 조건 전)에도 안내는 보여 줌
+setTimeout(() => { if (!installEvt && location.protocol === 'https:') showInstall('메뉴에서 [홈 화면에 추가]'); }, 2500);
 
 setConnected(false);
 renderHistory();
