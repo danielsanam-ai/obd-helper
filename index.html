@@ -402,13 +402,18 @@
 
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
-    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span><button class="linkbtn" id="btnOther" hidden>어댑터 바꾸기</button><button class="linkbtn" id="btnSimQuick">시뮬레이터(가상 차량)로 시험하기</button></div>
+    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span><button class="linkbtn" id="btnOther" hidden>어댑터 바꾸기</button></div>
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
   <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
+
+  <div class="simrow">
+    <label class="switch"><input type="checkbox" id="simOn">시뮬레이터</label>
+    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
+  </div>
 
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
@@ -598,13 +603,6 @@
       <div class="hint" style="margin-top:8px">비공개 저장소를 만들고, 그 저장소 하나에만 Contents 읽기·쓰기 권한이 있는 토큰을 넣으세요.</div>
     </details>
     <button class="btn" id="upNow" style="width:100%;margin-top:8px"><svg><use href="#i-refresh"/></svg>지금 모두 올리기</button>
-  </div>
-  <div class="card">
-    <h2><svg><use href="#i-gauge"/></svg>개발·테스트</h2>
-    <div class="hint" style="margin-bottom:8px">차 없이 앱을 시험할 때만 쓰세요. 켜고 홈의 [연결]을 누르면 가상 차량에 연결됩니다.</div>
-  <div class="simrow" style="margin-top:0">
-    <label class="switch"><input type="checkbox" id="simOn">가상 차량 테스트</label>
-    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
   </div>
 
   </div>
@@ -2741,16 +2739,9 @@ $('upTest').onclick = async () => {
   } catch (e) { toast('연결 실패: ' + e.message, 4000); }
 };
 $('upNow').onclick = () => uploadAll(true);
-// 홈 연결 카드에서 시뮬레이터 바로 켜기/끄기
-function renderSimQuick() { $('btnSimQuick').textContent = $('simOn').checked ? '시뮬레이터 끄기 (실제 어댑터로)' : '시뮬레이터(가상 차량)로 시험하기'; }
-$('btnSimQuick').onclick = () => {
-  const on = !$('simOn').checked;
-  $('simOn').checked = on; $('simOn').dispatchEvent(new Event('change'));
-  renderSimQuick();
-  if (on) doConnect(); else toast('시뮬레이터를 껐습니다 — [연결]로 실제 어댑터에 연결하세요');
-};
-$('simOn').addEventListener('change', renderSimQuick);
-renderSimQuick();
+// 시뮬레이터: 켜면 바로 가상 차량에 연결, 끄면 연결 해제
+$('simOn').addEventListener('change', () => { if ($('simOn').checked) setTimeout(doConnect, 50); else toast('시뮬레이터를 껐습니다 — [연결]로 실제 어댑터에 연결하세요'); });
+$('simSc').addEventListener('change', () => { if ($('simOn').checked) doConnect(); });
 $('upAuto').onchange = () => { const c = UP.cfg(); c.auto = $('upAuto').checked; UP.set(c); renderUp(); };
 // 자동 업로드: 1분마다 바뀐 것만, 앱을 내릴 때도 한 번
 setInterval(() => { if (UP.cfg().auto) uploadAll(); }, 60000);
