@@ -322,6 +322,14 @@
   .mycar .vin { font-family:ui-monospace,monospace; font-size:11.5px; opacity:.75; margin-top:5px; }
   .mycar > svg:last-child { opacity:.7; }
   .fld[hidden] { display:none; }
+  .sc { border-top:1px solid var(--line); padding:10px 0 4px; } .sc:first-child { border-top:0; padding-top:0; }
+  .sct { font-size:13.5px; font-weight:700; margin-bottom:4px; color:var(--accent2); }
+  .cyl { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; margin:6px 0; }
+  .cyl div { background:var(--card2); border-radius:10px; padding:8px; text-align:center; }
+  .cyl span { display:block; font-size:11.5px; color:var(--muted); } .cyl b { display:block; font-size:20px; color:var(--ok); } .cyl em { font-style:normal; font-size:10.5px; color:var(--muted); }
+  .cyl div.bad b { color:var(--bad); }
+  .linkbtn { display:block; border:0; background:none; color:var(--accent2); font-size:12px; padding:4px 0 0; text-align:left; }
+  .linkbtn[hidden] { display:none; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -390,7 +398,7 @@
 
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
-    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span></div>
+    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span><button class="linkbtn" id="btnOther" hidden>어댑터 바꾸기</button></div>
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
@@ -534,6 +542,13 @@
 
 <!-- 진단 -->
 <div class="page" data-page="diag">
+  <div class="card">
+    <h2><svg><use href="#i-list"/></svg>전체 정보 스캔</h2>
+    <div class="empty" id="scanEmpty" style="padding:6px 4px 12px">차가 표준으로 알려 주는 정보를 한 번에 모두 읽습니다.<br>ECU별 고장코드 · 고장 순간 기록(프리즈 프레임) · 기통별 실화 횟수<br>ECU 자체 검사 결과 · 소프트웨어 번호 · 자체 점검 실행 횟수 · 실시간 값 전부</div>
+    <div id="scanBox" hidden></div>
+    <button class="btn primary" id="btnScan" disabled style="width:100%;padding:14px;margin-top:6px"><svg><use href="#i-refresh"/></svg>전체 스캔 시작 (1~2분)</button>
+    <div class="hint" id="scanProg" style="text-align:center;margin-top:8px"></div>
+  </div>
   <div class="card">
     <h2><svg><use href="#i-engine"/></svg>고장코드<span class="act"><button class="btn" data-proxy="btnDtc"><svg><use href="#i-refresh"/></svg>읽기</button></span></h2>
     <div id="dtcBox" hidden><div id="dtc"></div></div>
@@ -746,7 +761,10 @@ class SimElm {
     const enc = c => { const v = ('PCBU'.indexOf(c[0]) << 14) | parseInt(c.slice(1), 16); return h(v, 4); };
     const dtc = (m, list) => m + h(list.length) + list.map(enc).join('');
     const AT = { ATZ: 'ELM327 v1.5', ATI: 'ELM327 v1.5', ATDPN: 'A6', ATDP: 'ISO 15765-4 (CAN 11/500)', ATRV: this.state().volt.toFixed(1) + 'V' };
+    if (cmd === 'ATH1') { this.hdr = true; return 'OK'; }
+    if (cmd === 'ATH0') { this.hdr = false; return 'OK'; }
     if (cmd.startsWith('AT')) return AT[cmd] || 'OK';
+    if (this.hdr && cmd === '0100') return '7E8064100BE3FA813\n7E9064100800000';
     if (cmd === '03') return dtc('43', this.conf);
     if (cmd === '07') return dtc('47', this.pend);
     if (cmd === '0A') return dtc('4A', this.perm);
@@ -758,6 +776,29 @@ class SimElm {
     const s = this.state(), P = cmd.slice(2);
     const asc = t => [...t].map(c => h(c.charCodeAt(0))).join('');
     if (cmd === '0902') return '490201' + asc('WVWZZZ3CZDE000001'); // 가상 차대번호
+    if (cmd === '0906') return '490601' + 'A1B2C3D4';
+    if (cmd === '0908') return '490814' + [42, 310, 38, 42, 0, 0, 40, 42, 0, 0, 41, 42, this.sc.conf.includes('P2432') ? 0 : 12, 15, 9, 42, 39, 42, 0, 0].map(v => h(v, 4)).join('');
+    if (cmd.startsWith('02') && cmd.length === 6) { // 프리즈 프레임
+      const fp = cmd.slice(2, 4), code = this.sc.conf[0] || this.sc.perm[0];
+      if (fp === '02') return code ? '420200' + enc(code) : '4202000000';
+    }
+    if (cmd.startsWith('06')) { // 모드 06 검사 결과
+      const T = {
+        0x01: [[0x01, 0x0A, 3400, 2600, 5000], [0x02, 0x0A, 1100, 0, 1600]], 0x02: [[0x01, 0x0A, 5600, 4500, 8000]],
+        0x21: [[0x91, 0x24, 30, 0, 140]], 0x41: [[0x81, 0x14, 180, 0, 1200]], 0x42: [[0x81, 0x14, 210, 0, 1200]],
+        0x71: [[0x91, 0x01, this.sc.conf.includes('P2432') ? 0 : 40, 10, 65535]], 0x81: [[0x92, 0x24, 6, 0, 100]],
+        0xA1: [[0x0B, 0x24, 0, 0, 65535]], ...Object.fromEntries([2, 3, 4, 5, 6].map(c => [0xA0 + c, [[0x0B, 0x24, 0, 0, 65535], [0x0C, 0x24, 0, 0, 65535]]])),
+      };
+      const mid = parseInt(cmd.slice(2, 4), 16);
+      if (mid % 0x20 === 0) {
+        const bits = [0, 0, 0, 0];
+        for (const m of Object.keys(T).map(Number)) { const n = m - mid - 1; if (n >= 0 && n < 31) bits[n >> 3] |= 0x80 >> (n & 7); }
+        if (Object.keys(T).some(m => +m > mid + 32)) bits[3] |= 1;
+        return bits.some(Boolean) ? '46' + h(mid) + bits.map(b => h(b)).join('') : 'NO DATA';
+      }
+      if (!T[mid]) return 'NO DATA';
+      return '46' + h(mid) + T[mid].map((r, i) => (i ? h(mid) : '') + h(r[0]) + h(r[1]) + h(r[2], 4) + h(r[3], 4) + h(r[4], 4)).join('');
+    }
     if (cmd === '0904') return '490401' + asc('07K906032HE 0010');
     if (cmd === '090A') return '490A01' + asc('ECM0-EngineControl');
     if (['0100', '0120', '0140', '0160'].includes(cmd)) {
@@ -789,6 +830,7 @@ class SimElm {
       '4D': () => h(this.conf.length ? 380 : 0, 4), '4E': () => h(this.clearedAt ? (Date.now() - this.clearedAt) / 60000 : 5200, 4), '51': () => '01',
     };
     if (cmd.startsWith('01') && map[P]) return '41' + P + map[P]();
+    if (cmd.startsWith('02') && cmd.length === 6 && map[cmd.slice(2, 4)]) return '42' + cmd.slice(2, 4) + '00' + map[cmd.slice(2, 4)]();
     return 'NO DATA';
   }
 }
@@ -796,14 +838,16 @@ class SimElm {
 class Elm327 {
   constructor() { this.buf = ''; this.waiter = null; this.queue = Promise.resolve(); }
 
-  async connect() {
-    this.device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: KNOWN.map(k => k[0]),
-    });
+  async connect(dev) {
+    // 기억한 어댑터가 있으면 그 기기만 목록에 보이게 (한 번 누르면 연결)
+    const saved = BT.load(), opt = { optionalServices: KNOWN.map(k => k[0]) };
+    this.device = dev || await navigator.bluetooth.requestDevice(saved?.name && !BT.pickOther ? { ...opt, filters: [{ name: saved.name }] } : { ...opt, acceptAllDevices: true });
+    BT.pickOther = false;
     this.device.addEventListener('gattserverdisconnected', () => {
+      if (elm !== this) return;
       setConnected(false);
       log('어댑터 연결이 끊겼습니다.');
+      if (!this.closing) autoConnect(this.device, '연결이 끊겨 다시 연결하는 중'); // 저절로 끊기면 다시 붙음
     });
     log(`연결 중: ${this.device.name || '이름 없음'}`);
     const server = await this.device.gatt.connect();
@@ -851,7 +895,7 @@ class Elm327 {
     return p;
   }
 
-  disconnect() { if (this.device?.gatt.connected) this.device.gatt.disconnect(); }
+  disconnect() { this.closing = true; if (this.device?.gatt.connected) this.device.gatt.disconnect(); }
 }
 
 // ---------- 응답 해석 ----------
@@ -1106,17 +1150,26 @@ function setConnected(on) {
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
-  for (const id of ['dRec', 'dMark', 'btnCarRead']) $(id).disabled = !on;
+  for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan']) $(id).disabled = !on;
   if (!on && Dash.on) dashStop();
   if (on) dashStart();
 }
 
-$('btnConnect').onclick = async () => {
+// ---------- 연결 (어댑터 기억 + 자동 연결) ----------
+const BT = {
+  KEY: 'obd_bt_v1', pickOther: false, tok: 0,
+  load() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
+  save(d) { try { localStorage.setItem(this.KEY, JSON.stringify({ id: d.id, name: d.name || '' })); } catch (e) {} },
+  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} },
+};
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(msg)), ms))]);
+
+async function doConnect(dev) {
   $('connSub').textContent = '연결 중…';
   try {
-    elm?.disconnect();
+    if (elm) { elm.closing = true; elm.disconnect(); }
     elm = $('simOn').checked ? new SimElm($('simSc').value) : new Elm327();
-    await elm.connect();
+    await elm.connect(dev);
     log('ATZ → ' + (await elm.send('ATZ', 5000)).replace(/\n/g, ' '));
     for (const c of ['ATE0', 'ATL0', 'ATS0', 'ATH0', 'ATSP0']) await elm.send(c);
     await elm.send('0100', 10000); // 프로토콜 자동 탐색
@@ -1131,13 +1184,57 @@ $('btnConnect').onclick = async () => {
     $('connName').textContent = elm.device.name || 'ELM327';
     $('connSub').textContent = `ELM327 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''}`;
     setBat(volt);
-    toast(elm instanceof SimElm ? '가상 차량에 연결했습니다 (테스트용)' : '어댑터가 연결되었습니다');
-    if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '가상 차량'; }
+    if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '가상 차량'; toast('가상 차량에 연결했습니다 (테스트용)'); }
+    else { BT.save(elm.device); toast(`${elm.device.name || '어댑터'}에 연결했습니다`); }
+    renderBtHint();
+    return true;
   } catch (e) {
     log('연결 실패: ' + e.message);
+    if (elm) elm.closing = true;
     setConnected(false);
+    return false;
   }
-};
+}
+
+// 기억한 어댑터에 자동으로 연결 (앱을 열 때, 연결이 끊겼을 때)
+async function autoConnect(dev, why = '자동 연결 중') {
+  const tok = ++BT.tok, name = dev.name || '어댑터';
+  for (let i = 1; i <= 40 && tok === BT.tok && !$('simOn').checked; i++) {
+    if (document.visibilityState !== 'visible') { await sleep(2000); i--; continue; }
+    $('connSub').textContent = `${why}… ${name} (${i}번째 시도)`;
+    const ok = await withTimeout(doConnect(dev), 20000, '응답 없음').catch(() => false);
+    if (ok) return true;
+    if (tok !== BT.tok) return false;
+    $('connSub').textContent = `${name} 찾는 중… 키 ON 상태인지 확인하세요 (${i}번째 시도, 곧 다시 시도)`;
+    await sleep(Math.min(3000 + i * 1000, 10000));
+  }
+  if (tok === BT.tok && !elm?.device?.gatt?.connected) {
+    $('connSub').textContent = `${name}을(를) 찾지 못했습니다 — 키 ON 상태에서 [연결]을 누르세요`;
+  }
+  return false;
+}
+async function autoConnectOnOpen() {
+  const saved = BT.load();
+  renderBtHint();
+  if (!saved || !navigator.bluetooth || $('simOn').checked) return;
+  if (!navigator.bluetooth.getDevices) { // 이 Chrome은 앱을 열 때 자동 연결을 지원하지 않음 → 한 번 누르면 연결
+    $('connSub').textContent = `[연결]을 누르면 ${saved.name || '지난번 어댑터'}에 바로 연결합니다`;
+    return;
+  }
+  try {
+    const devs = await navigator.bluetooth.getDevices();
+    const d = devs.find(x => x.id === saved.id) || devs.find(x => saved.name && x.name === saved.name);
+    if (d) autoConnect(d);
+    else $('connSub').textContent = `[연결]을 누르면 ${saved.name || '지난번 어댑터'}에 바로 연결합니다`;
+  } catch (e) {}
+}
+function renderBtHint() {
+  const saved = BT.load();
+  $('btnOther').hidden = !saved || $('simOn').checked;
+  if (saved) $('btnOther').textContent = `어댑터 바꾸기 (현재: ${saved.name || '이름 없음'})`;
+}
+$('btnConnect').onclick = () => { BT.tok++; doConnect(); };
+$('btnOther').onclick = () => { BT.tok++; BT.pickOther = true; doConnect(); };
 
 $('btnDtc').onclick = async () => {
   const box = $('dtc'); box.innerHTML = '<div class="hint">읽는 중…</div>'; $('dtcBox').hidden = false; $('dtcEmpty').hidden = true;
@@ -1391,7 +1488,7 @@ function stopRecording() {
 const fmtTime = t => t ? new Date(t).toLocaleString('ko-KR', { hour12: false }) : '';
 
 function renderHistory() {
-  const list = Store.load().filter(s => s.dtc || s.monitors || s.live || s.drive || s.health); // 빈 기록은 숨김
+  const list = Store.load().filter(s => s.dtc || s.monitors || s.live || s.drive || s.health || s.scan); // 빈 기록은 숨김
   const box = $('hist');
   renderSummary(list);
   if (!Store.ok) { box.innerHTML = '이 주소에서는 저장소를 쓸 수 없습니다. https 주소(GitHub Pages 등)로 열어 주세요.'; return; }
@@ -1400,6 +1497,7 @@ function renderHistory() {
     const parts = [];
     if (s.dtc) parts.push(['확정', '대기 중', '영구'].map(k => (s.dtc[k] || []).length ? `${k} ${s.dtc[k].join(', ')}` : '').filter(Boolean).join(' / ') || '고장코드 없음');
     if (s.monitors) { const n = s.monitors.items.filter(i => i.supported && !i.done).length; parts.push(n ? `자체 점검 미완료 ${n}개` : '자체 점검 모두 완료'); }
+    if (s.scan) parts.push(`전체 스캔 (검사 ${s.scan.tests.length}개 · 값 ${s.scan.live.length}개)`);
     if (s.health) parts.push(`건강 검진 ${s.health.score}점 (${s.health.level})`);
     if (s.live) parts.push('실시간 값');
     if (s.drive) { const sec = s.drive.end ? Math.round((new Date(s.drive.end) - new Date(s.drive.start)) / 1000) : null; parts.push(`주행 기록 ${s.drive.rows.length}개${sec != null ? ` (${sec >= 60 ? Math.floor(sec / 60) + '분 ' : ''}${sec % 60}초)` : ''}`); }
@@ -1517,6 +1615,7 @@ function buildReport(src) {
     const a = report.adapter;
     L.push('', '[어댑터]', `${a.name || ''} · 프로토콜 ${a.protocol}${a.can ? ' (CAN)' : ''} · 배터리 ${a.battery}`);
   }
+  if (report.scan) L.push('', scanText(report.scan));
   if (report.health) {
     const h = report.health;
     L.push('', `[건강 검진] ${fmt(h.time)} — ${h.score}점 (${h.level})`, ...h.findings);
@@ -1724,7 +1823,9 @@ for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnClear:
   $(id).addEventListener('click', () => go(p));
 $('simOn').addEventListener('change', () => {
   $('simSc').disabled = !$('simOn').checked;
-  if (elm) { elm.disconnect(); elm = null; setConnected(false); }
+  BT.tok++;
+  if (elm) { elm.closing = true; elm.disconnect(); elm = null; setConnected(false); }
+  renderBtHint();
   $('connSub').textContent = $('simOn').checked ? '가상 차량으로 연결합니다 — [연결]을 누르세요' : '키 ON 상태에서 연결하세요';
 });
 $('simSc').disabled = true;
@@ -2366,8 +2467,179 @@ $('myCar').onclick = () => go('car');
 $('btnReg').onclick = openReg;
 renderRegBar();
 
+// ---------- 전체 정보 스캔: 차가 표준으로 알려 주는 정보를 모두 읽는다 ----------
+const ECU_NAME = { '7E8': '엔진 (ECM)', '7E9': '변속기 (TCM)', '7EA': '하이브리드·기타', '7EB': '기타 ECU', '7EC': '기타 ECU', '7ED': '기타 ECU', '7EE': '기타 ECU', '7EF': '기타 ECU' };
+// 모드 06 검사 항목 (MID)
+const MID_NAME = (m => {
+  const n = {}; const pos = ['B1S1', 'B1S2', 'B1S3', 'B1S4', 'B2S1', 'B2S2', 'B2S3', 'B2S4'];
+  pos.forEach((p, i) => { n[0x01 + i] = `산소 센서 ${p}`; n[0x41 + i] = `산소 센서 히터 ${p}`; });
+  Object.assign(n, { 0x21: '촉매 뱅크1', 0x22: '촉매 뱅크2', 0x31: 'EGR', 0x35: 'VVT 뱅크1', 0x36: 'VVT 뱅크2', 0x39: '증발가스 누설 (큰 구멍)', 0x3A: '증발가스 누설 (0.09")', 0x3B: '증발가스 누설 (0.04")', 0x3C: '증발가스 누설 (0.02")', 0x3D: '증발가스 퍼지',
+    0x71: '2차 공기 1', 0x72: '2차 공기 2', 0x81: '연료 시스템 뱅크1', 0x82: '연료 시스템 뱅크2', 0xA1: '실화 (전체)' });
+  for (let c = 1; c <= 12; c++) n[0xA1 + c] = `실화 ${c}번 기통`;
+  return n;
+})();
+const IPT_NAMES = ['조건 충족 주행 횟수', '시동 횟수', '촉매1 점검', '촉매1 조건', '촉매2 점검', '촉매2 조건', '앞 산소 센서1 점검', '앞 산소 센서1 조건', '앞 산소 센서2 점검', '앞 산소 센서2 조건',
+  'EGR·VVT 점검', 'EGR·VVT 조건', '2차 공기 점검', '2차 공기 조건', '증발가스 점검', '증발가스 조건', '뒤 산소 센서1 점검', '뒤 산소 센서1 조건', '뒤 산소 센서2 점검', '뒤 산소 센서2 조건'];
+
+// 모드 02(프리즈 프레임), 06, 09 응답에서 데이터 바이트 꺼내기
+function modeBytes(raw, head) {
+  const out = [];
+  for (const m of OBD.messages(raw)) if (m.startsWith(head)) out.push(OBD.bytes(m.slice(head.length)));
+  return out;
+}
+async function scanAll(progress) {
+  const R = { time: new Date().toISOString(), ecus: [], codes: {}, freeze: null, tests: [], info: {}, ipt: null, live: [], notes: [] };
+  const q = async (c, t = 4000) => { try { return await elm.send(c, t); } catch (e) { return ''; } };
+
+  // 1) 응답하는 ECU 찾기 (헤더를 잠깐 켜서 주소 확인)
+  progress('응답하는 ECU 찾는 중…');
+  await q('ATH1');
+  const raw = await q('0100', 5000);
+  await q('ATH0');
+  const ids = [...new Set(raw.split('\n').map(l => l.replace(/\s/g, '').toUpperCase()).filter(l => /^7E[8-F]/.test(l)).map(l => l.slice(0, 3)))].sort();
+  R.ecus = (ids.length ? ids : ['7E8']).map(id => ({ id, name: ECU_NAME[id] || '기타 ECU' }));
+
+  // 2) ECU별 고장코드와 정보
+  for (const e of R.ecus) {
+    progress(`${e.name} 고장코드·정보 읽는 중…`);
+    const req = (parseInt(e.id, 16) - 8).toString(16).toUpperCase();
+    if (R.ecus.length > 1) await q('ATSH' + req);
+    const c = {};
+    for (const [m, k] of [['03', '확정'], ['07', '대기 중'], ['0A', '영구']]) c[k] = OBD.dtcs(await q(m), m, isCan);
+    R.codes[e.name] = c;
+    const name = mode09Text(await q('090A', 6000), '0A').map(s => s.trim()).filter(Boolean)[0];
+    if (name) e.ecuName = name;
+    const cal = [...new Set(mode09Text(await q('0904', 6000), '04').flatMap(s => s.match(/.{1,16}/g) || []).map(s => s.trim()).filter(Boolean))];
+    if (cal.length) e.cal = cal;
+    const cvnRaw = modeBytes(await q('0906', 6000), '4906');
+    if (cvnRaw.length) { const b = cvnRaw[0].slice(1); const parts = []; for (let i = 0; i + 3 < b.length; i += 4) parts.push(b.slice(i, i + 4).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('')); if (parts.length) e.cvn = parts; }
+  }
+  if (R.ecus.length > 1) await q('ATSH7DF'); // 기본(전체 요청)으로 되돌림
+  const vin = mode09Text(await q('0902', 6000), '02').map(s => s.trim()).find(s => s.length >= 17);
+  if (vin) R.info.vin = vin.slice(-17);
+  R.info.protocol = (await q('ATDP')).trim();
+  R.info.volt = (await q('ATRV')).trim();
+
+  // 3) 자체 점검 실행 횟수 (모드 09-08, 가솔린)
+  progress('자체 점검 실행 횟수 읽는 중…');
+  const ipt = modeBytes(await q('0908', 6000), '4908')[0];
+  if (ipt && ipt.length > 3) {
+    const d = ipt.slice(1), v = []; for (let i = 0; i + 1 < d.length; i += 2) v.push(d[i] * 256 + d[i + 1]);
+    R.ipt = v.map((x, i) => [IPT_NAMES[i] || `항목 ${i + 1}`, x]);
+  }
+
+  // 4) 프리즈 프레임 (고장코드가 생긴 순간의 상태)
+  progress('프리즈 프레임 읽는 중…');
+  const ffDtc = modeBytes(await q('020200'), '420200')[0];
+  if (ffDtc && ffDtc.length >= 2 && (ffDtc[0] || ffDtc[1])) {
+    R.freeze = { dtc: OBD.dtc(ffDtc[0], ffDtc[1]), values: [] };
+    for (const pid of ['04', '05', '06', '07', '0B', '0C', '0D', '0E', '0F', '11', '03', '1F', '33', '42']) {
+      const d = modeBytes(await q('02' + pid + '00'), '42' + pid + '00')[0];
+      if (d && d.length && PID_MAP[pid]) R.freeze.values.push([PID_MAP[pid][1], fmtPid(PID_MAP[pid], d)]);
+    }
+  } else R.notes.push('프리즈 프레임 없음 (저장된 고장 순간 기록이 없거나 이 차가 지원하지 않음)');
+
+  // 5) 모드 06 검사 결과 (ECU가 직접 잰 값과 합격 범위)
+  progress('ECU 자체 검사 결과(모드 06) 읽는 중…');
+  const mids = [];
+  for (let base = 0; base <= 0xE0; base += 0x20) {
+    const h = base.toString(16).toUpperCase().padStart(2, '0');
+    const d = modeBytes(await q('06' + h), '46' + h)[0];
+    if (!d || d.length < 4) break;
+    for (let i = 0; i < 32; i++) if (d[i >> 3] & (0x80 >> (i & 7))) { const m = base + i + 1; if (m % 0x20) mids.push(m); }
+    if (!(d[3] & 1)) break;
+  }
+  for (const m of mids) {
+    const h = m.toString(16).toUpperCase().padStart(2, '0');
+    progress(`ECU 자체 검사 결과 읽는 중… ${MID_NAME[m] || 'MID ' + h}`);
+    for (const d of modeBytes(await q('06' + h), '46' + h)) {
+      // 첫 레코드는 MID 다음부터, 이후는 [MID TID UAS v v min min max max] 반복
+      const all = [m, ...d];
+      for (let i = 0; i + 8 < all.length; i += 9) {
+        const [mid, tid, uas, a, b, c, dd, e2, f] = all.slice(i, i + 9);
+        const sgn = uas >= 0x80, n = (x, y) => { let v = x * 256 + y; if (sgn && v > 32767) v -= 65536; return v; };
+        const val = n(a, b), min = n(c, dd), max = n(e2, f), pass = val >= min && val <= max;
+        R.tests.push({ name: MID_NAME[mid] || `MID ${mid.toString(16).toUpperCase()}`, tid, uas, val, min, max, pass,
+          misfire: mid > 0xA1 && mid <= 0xAD ? (tid === 0x0B ? '최근 10회 평균' : tid === 0x0C ? '이번 주행' : '') : '' });
+      }
+    }
+  }
+  if (!mids.length) R.notes.push('모드 06 검사 결과 없음 (이 차가 지원하지 않음)');
+
+  // 6) 지원하는 표준 실시간 값 전부
+  progress('지원하는 실시간 값 읽는 중…');
+  if (!Live.sup) Live.sup = await discoverPids();
+  for (const p of PIDS) {
+    if (!Live.sup.has(p[0])) continue;
+    try { const d = OBD.pid(await q('01' + p[0], 2000), p[0]); if (d && d.length) R.live.push([p[2], p[1], fmtPid(p, d)]); } catch (e) {}
+  }
+  return R;
+}
+
+// 결과 화면·리포트
+function scanText(R) {
+  const L = [`[전체 정보 스캔] ${fmtTime(R.time)}`];
+  L.push('', '■ ECU', ...R.ecus.map(e => `${e.id} ${e.name}${e.ecuName ? ' · ' + e.ecuName : ''}${e.cal ? ' · 소프트웨어 ' + e.cal.join(', ') : ''}${e.cvn ? ' · CVN ' + e.cvn.join(', ') : ''}`));
+  if (R.info.vin) L.push(`차대번호: ${R.info.vin}`);
+  if (R.info.protocol) L.push(`통신: ${R.info.protocol} · 전압 ${R.info.volt}`);
+  L.push('', '■ ECU별 고장코드');
+  for (const [n, c] of Object.entries(R.codes)) L.push(`${n}: ` + ['확정', '대기 중', '영구'].map(k => `${k} ${c[k].length ? c[k].join(', ') : '없음'}`).join(' / '));
+  if (R.freeze) L.push('', `■ 프리즈 프레임 — ${R.freeze.dtc} 가 생긴 순간`, ...R.freeze.values.map(([k, v]) => `${k}: ${v}`));
+  if (R.tests.length) {
+    const fail = R.tests.filter(t => !t.pass);
+    L.push('', `■ ECU 자체 검사 결과 (모드 06) — ${R.tests.length}개 중 불합격 ${fail.length}개`);
+    for (const t of R.tests) L.push(`${t.pass ? '합격' : '불합격'} · ${t.name}${t.misfire ? ' (' + t.misfire + ')' : ''} · 검사 ${t.tid.toString(16).toUpperCase()} · 값 ${t.val} (범위 ${t.min}~${t.max})`);
+  }
+  if (R.ipt) L.push('', '■ 자체 점검 실행 횟수', ...R.ipt.map(([k, v]) => `${k}: ${v}`));
+  if (R.live.length) L.push('', `■ 실시간 값 (${R.live.length}개)`, ...R.live.map(([c, k, v]) => `${k}: ${v}`));
+  if (R.notes.length) L.push('', '■ 참고', ...R.notes);
+  return L.join('\n');
+}
+function renderScan(R) {
+  const box = $('scanBox'); $('scanEmpty').hidden = true; box.hidden = false;
+  const sec = (t, html) => `<div class="sc"><div class="sct">${t}</div>${html}</div>`;
+  const kv = (k, v, c = '') => `<div class="kv"><span>${k}</span><span style="${c}">${v}</span></div>`;
+  const misf = R.tests.filter(t => t.misfire);
+  const fails = R.tests.filter(t => !t.pass);
+  box.innerHTML =
+    sec('ECU', R.ecus.map(e => kv(`${e.name}`, [e.ecuName, e.cal?.join(', ')].filter(Boolean).join('<br>') || e.id)).join('') + (R.info.vin ? kv('차대번호', R.info.vin) : '')) +
+    sec('ECU별 고장코드', Object.entries(R.codes).map(([n, c]) => kv(n, ['확정', '대기 중', '영구'].map(k => c[k].length ? `${k} ${c[k].join(', ')}` : '').filter(Boolean).join('<br>') || '없음',
+      c['확정'].length ? 'color:var(--bad)' : c['대기 중'].length ? 'color:var(--warn)' : c['영구'].length ? 'color:var(--info)' : 'color:var(--ok)')).join('')) +
+    (R.freeze ? sec(`프리즈 프레임 — ${R.freeze.dtc} 가 생긴 순간`, `<div class="hint" style="margin-bottom:4px">${DTC_DESC[R.freeze.dtc] || ''}</div>` + R.freeze.values.map(([k, v]) => kv(k, v)).join('')) : '') +
+    (misf.length ? sec('기통별 실화 횟수', `<div class="cyl">${[...new Set(misf.map(t => t.name))].map(n => {
+      const a = misf.find(t => t.name === n && t.tid === 0x0B), b = misf.find(t => t.name === n && t.tid === 0x0C);
+      const v = Math.max(a?.val || 0, b?.val || 0);
+      return `<div class="${v > 0 ? 'bad' : ''}"><span>${n.replace('실화 ', '')}</span><b>${b ? b.val : '-'}</b><em>최근 평균 ${a ? a.val : '-'}</em></div>`;
+    }).join('')}</div><div class="hint">숫자가 0이면 실화 없음. 특정 기통만 높으면 그 기통의 점화코일·플러그·인젝터 점검</div>`) : '') +
+    (R.tests.length ? sec(`ECU 자체 검사 (모드 06) — ${R.tests.length}개 중 불합격 ${fails.length}개`,
+      (fails.length ? fails : R.tests.filter(t => !t.misfire).slice(0, 12)).map(t => kv(`${t.name} · 검사 ${t.tid.toString(16).toUpperCase()}`, `${t.pass ? '합격' : '불합격'} (${t.val}, 범위 ${t.min}~${t.max})`, t.pass ? 'color:var(--ok)' : 'color:var(--bad)')).join('') +
+      (fails.length ? '' : '<div class="hint">전체 목록은 [리포트로 보기]에 있습니다.</div>')) : '') +
+    (R.ipt ? sec('자체 점검 실행 횟수', R.ipt.slice(0, 16).map(([k, v]) => kv(k, v)).join('')) : '') +
+    sec(`실시간 값 ${R.live.length}개`, PID_CATS.map(cat => { const it = R.live.filter(x => x[0] === cat); return it.length ? `<div class="hint" style="margin:8px 0 2px">${cat}</div>` + it.map(([, k, v]) => kv(k, v)).join('') : ''; }).join('')) +
+    (R.notes.length ? sec('참고', R.notes.map(n => `<div class="hint">${n}</div>`).join('')) : '') +
+    `<button class="btn primary" id="scanExport" style="width:100%;margin-top:6px"><svg><use href="#i-file"/></svg>리포트로 보기·복사</button>`;
+  $('scanExport').onclick = () => shareFile(scanText(R), 'obd-fullscan', 'txt', 'text/plain');
+}
+$('btnScan').onclick = async () => {
+  if (!elm) { toast('먼저 어댑터를 연결하세요'); return; }
+  const b = $('btnScan'); if (b.dataset.busy) return; b.dataset.busy = '1'; b.disabled = true;
+  const wasAuto = $('autoLive').checked; $('autoLive').checked = false;
+  if (recording) stopRecording();
+  try {
+    const R = await scanAll(t => ($('scanProg').textContent = t));
+    $('scanProg').textContent = '';
+    if (session?.scan) { saveSession(); session = { ...newSession(), adapter: session.adapter }; }
+    setReport('scan', R);
+    renderScan(R);
+    log(`전체 스캔: ECU ${R.ecus.length}개, 검사 ${R.tests.length}개, 실시간 값 ${R.live.length}개`);
+    toast('전체 스캔을 마쳤습니다', 2500);
+  } catch (e) { $('scanProg').textContent = ''; log('전체 스캔 실패: ' + e.message); }
+  finally { delete b.dataset.busy; b.disabled = !elm; if (wasAuto) $('autoLive').checked = true; }
+};
+
 setConnected(false);
 renderHistory();
+autoConnectOnOpen();
 
 if (!navigator.bluetooth) {
   $('unsupported').hidden = false;
