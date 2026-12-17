@@ -408,6 +408,8 @@
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
+  <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
+
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
     <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#t-health"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
@@ -1919,6 +1921,7 @@ $('btnCarSave').onclick = () => {
   renderCar(); if (typeof renderRegBar === 'function') renderRegBar();
 };
 $('tileCar').onclick = () => go('car');
+$('goDash').onclick = () => go('dash');
 $('tileScan').onclick = () => { go('diag'); $('btnScan').click(); };
 document.querySelectorAll('[data-go-btn]').forEach(b => (b.onclick = () => go(b.dataset.goBtn)));
 renderCar();
