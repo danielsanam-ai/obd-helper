@@ -402,7 +402,7 @@
 
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
-    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span><button class="linkbtn" id="btnOther" hidden>어댑터 바꾸기</button></div>
+    <div class="info"><b id="connName">어댑터 연결 안 됨</b><span id="connSub">키 ON 상태에서 연결하세요</span><button class="linkbtn" id="btnOther" hidden>어댑터 바꾸기</button><button class="linkbtn" id="btnSimQuick">시뮬레이터(가상 차량)로 시험하기</button></div>
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
@@ -2738,6 +2738,16 @@ $('upTest').onclick = async () => {
   } catch (e) { toast('연결 실패: ' + e.message, 4000); }
 };
 $('upNow').onclick = () => uploadAll(true);
+// 홈 연결 카드에서 시뮬레이터 바로 켜기/끄기
+function renderSimQuick() { $('btnSimQuick').textContent = $('simOn').checked ? '시뮬레이터 끄기 (실제 어댑터로)' : '시뮬레이터(가상 차량)로 시험하기'; }
+$('btnSimQuick').onclick = () => {
+  const on = !$('simOn').checked;
+  $('simOn').checked = on; $('simOn').dispatchEvent(new Event('change'));
+  renderSimQuick();
+  if (on) doConnect(); else toast('시뮬레이터를 껐습니다 — [연결]로 실제 어댑터에 연결하세요');
+};
+$('simOn').addEventListener('change', renderSimQuick);
+renderSimQuick();
 $('upAuto').onchange = () => { const c = UP.cfg(); c.auto = $('upAuto').checked; UP.set(c); renderUp(); };
 // 자동 업로드: 1분마다 바뀐 것만, 앱을 내릴 때도 한 번
 setInterval(() => { if (UP.cfg().auto) uploadAll(); }, 60000);
