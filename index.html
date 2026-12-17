@@ -364,6 +364,19 @@
   .hud-sub { display:flex; justify-content:space-around; font-size:6vw; font-variant-numeric:tabular-nums; }
   .hud-btns { position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; gap:10px; }
   .hud-btns button { border:1px solid #14532d; background:#052e16; color:#86efac; border-radius:20px; padding:9px 16px; font-size:14px; }
+  .prob { background:var(--card); border-radius:16px; padding:12px 14px; margin-bottom:10px; }
+  .prob summary { list-style:none; display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+  .prob summary::-webkit-details-marker { display:none; }
+  .prob summary b { display:block; font-size:15px; } .prob summary span { font-size:12.5px; }
+  .pdot { width:12px; height:12px; border-radius:50%; flex:none; margin-top:4px; }
+  .psec { font-size:12.5px; font-weight:700; color:var(--accent2); margin:12px 0 5px; }
+  .cause { margin-bottom:8px; } .cause .ch { display:flex; justify-content:space-between; font-size:13.5px; }
+  .cause .cb { height:6px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:4px; overflow:hidden; } .cause .cb i { display:block; height:100%; background:linear-gradient(90deg,#f97316,#ef4444); border-radius:3px; }
+  .pl { margin:0; padding-left:20px; font-size:13.5px; line-height:1.6; } .pl li { margin-bottom:3px; }
+  .tile.ana .ic { background:rgba(249,115,22,.16); color:#fdba74; }
+  .symcard summary { list-style:none; cursor:pointer; } .symcard summary::-webkit-details-marker { display:none; }
+  .sq { margin-bottom:12px; } .sqq { font-size:14px; font-weight:600; margin-bottom:7px; }
+  .sq .chips2 button { padding:7px 12px; font-size:13px; }
   .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2b3240; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:30; max-width:86%; text-align:center; }
   .toast.on { opacity:1; }
 </style>
@@ -404,6 +417,7 @@
   <symbol id="t-list" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="17" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 3h6v3H9z" fill="currentColor"/><path d="M7.5 11l1.5 1.5 2.5-2.5M14 11.3h3M7.5 16.5l1.5 1.5 2.5-2.5M14 16.8h3"/></symbol>
   <symbol id="t-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6v6.9M9.5 11.3 2.8 10M14.5 11.3 21.2 10"/><circle cx="19.5" cy="4.5" r="2.6" fill="#f43f5e" stroke="var(--card)" stroke-width="1.4"/></symbol>
   <symbol id="t-export" viewBox="0 0 24 24"><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5" fill="currentColor" fill-opacity=".18"/><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5M13.5 3v5h5v4M13.5 3l5 5M8 12h5M8 15.5h3"/><path d="M15 18h7M19 15l3 3-3 3"/></symbol>
+  <symbol id="t-ana" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="currentColor" fill-opacity=".18"/><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5" stroke-width="2.4"/><path d="M10 6.8v3.8M10 13v.1" stroke-width="2.2"/></symbol>
   <symbol id="t-data" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M7 16v-3M11 16V8M15 16v-5M19 16v-2" stroke-width="2.2"/><path d="M5 6.5h4" stroke-width="1.6"/></symbol>
   <symbol id="t-scan" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="16" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M6.5 7.5h6M6.5 11h4M6.5 14.5h3"/><circle cx="16" cy="15.5" r="4" fill="var(--card)"/><circle cx="16" cy="15.5" r="4"/><path d="M19 18.5l2.5 2.5" stroke-width="2.2"/></symbol>
   <symbol id="t-carinfo" viewBox="0 0 24 24"><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5" fill="currentColor" fill-opacity=".18"/><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5M7.5 16h7M4.5 11.5h13"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="15.5" cy="16.5" r="1.8"/><circle cx="19" cy="5" r="3.2" fill="var(--card)"/><path d="M19 3.7v.1M19 5.2v1.6" stroke-width="1.6"/><circle cx="19" cy="5" r="3.2" stroke-width="1.3"/></symbol>
@@ -449,14 +463,14 @@
     <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#t-health"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
     <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#t-cel"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
     <button class="tile scan" id="tileLive" disabled><span class="ic"><svg><use href="#t-data"/></svg></span>실시간 데이터<span class="desc">센서 값 전체</span></button>
-    <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#t-list"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
+    <button class="tile ana" id="tileAna"><span class="ic"><svg><use href="#t-ana"/></svg></span>고장 분석<span class="desc">원인·조치 알려 줌</span></button>
     <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#t-wheel"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
     <button class="tile car" id="tileCar"><span class="ic"><svg><use href="#t-carinfo"/></svg></span>내 차 정보<span class="desc">차량·정비 이력</span></button>
   </div>
 
 
   <!-- 화면에 안 보이는 동작용 버튼 (다른 화면의 버튼이 이것을 부름) -->
-  <button id="btnLive" disabled hidden></button><button id="btnClear" disabled hidden></button>
+  <button id="btnLive" disabled hidden></button><button id="btnMon" disabled hidden></button><button id="btnClear" disabled hidden></button>
   <div class="card hint" id="unsupported" hidden>
     이 브라우저는 웹 블루투스를 지원하지 않습니다. 안드로이드 폰의 <b>Chrome</b>으로 열어 주세요. (아이폰 Safari는 지원하지 않습니다.)
   </div>
@@ -536,6 +550,22 @@
     <div class="hint" id="simState" style="text-align:center;margin-top:8px"></div>
   </div>
   <div class="card hint">가상 차량은 70초마다 공회전 → 가속 → 정속 → 감속 → 정차를 반복합니다. 시작한 뒤 홈의 진단 기능과 대시보드를 그대로 쓰면 됩니다. 실제 차로 돌아가려면 [시뮬레이터 중지] 후 [연결]을 누르세요.</div>
+</div>
+
+<!-- 고장 분석 -->
+<div class="page" data-page="ana">
+  <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
+  <div class="carhero" style="background:linear-gradient(135deg,#7f1d1d,#ea580c)"><div class="ic"><svg><use href="#t-ana"/></svg></div>
+    <div id="anaSum"><b>고장 분석</b><span>저장된 기록으로 원인과 조치를 알려 드립니다</span></div></div>
+  <details class="card symcard" id="symCard" open>
+    <summary><h2 style="margin:0"><svg><use href="#i-flag"/></svg>내 증상 알려 주기<span class="act hint" style="font-weight:400;font-size:12px">눌러서 고르세요</span></h2></summary>
+    <div id="symQ" style="margin-top:10px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="hint" id="symSaved"></span><button class="linkbtn" id="symReset" style="padding:0">선택 지우기</button></div>
+  </details>
+  <div id="symRes"></div>
+  <div id="anaBox"></div>
+  <div class="two" style="margin:12px 0"><button class="btn" id="anaRefresh"><svg><use href="#i-refresh"/></svg>다시 분석</button><button class="btn primary" id="anaCopy"><svg><use href="#i-file"/></svg>분석 복사·공유</button></div>
+  <div class="card hint">분석은 저장된 기록(고장코드·전체 스캔·건강 검진·주행 기록·정비 이력)을 바탕으로 한 원인 <b>후보</b>입니다. 최종 판단은 점검 결과로 확인하세요. 기록이 쌓일수록 정확해집니다.</div>
 </div>
 
 <!-- 대시보드 -->
@@ -3010,6 +3040,308 @@ function accFeed(v, tm) {
 }
 renderDashLayout(); renderAcc();
 $('tDisp').textContent = engineLiters().toFixed(1);
+
+// ---------- 고장 분석: 저장된 기록으로 원인 후보·근거·조치를 만든다 ----------
+// 지식 베이스: 코드 묶음별 원인 후보(기본 가능성), 조치 순서, 수리 확인 방법, 관련 부품
+const KB = [
+  { re: /^P243[123]$/, sys: '2차 공기 시스템', title: '2차 공기 압력 센서 이상',
+    causes: [['센서 자체 불량', 45, 'sensor'], ['센서 측정 구멍·호스 막힘 (카본)', 25, 'clog'], ['배선·커넥터 (5V 전원·접지·신호선)', 20, 'wire'], ['콤비 밸브 누설로 수분·배기 유입', 10, 'valve']],
+    steps: ['커넥터를 뽑고 키 ON: 전원 핀 약 5 V, 접지 핀 접지 확인', '전원 핀과 신호 핀을 점퍼로 잇고 고장코드 확인 — P2433(High)으로 바뀌면 배선은 정상, 센서 불량', '센서를 빼서 측정 구멍·호스에 카본이 막혔는지 확인', '센서 교체 (O-링에 엔진오일 살짝 바르기)', '고장코드 삭제 → 아침 냉간 시동 포함 2~3일 주행'],
+    verify: '자체 점검의 "2차 공기"가 완료로 바뀌고 P2432가 다시 안 뜨면 수리 완료', parts: '2차 공기 압력 센서 (VW 07K 906 051 등 — 차대번호로 확인)', kw: /2차 공기|07K ?906 ?051|압력 센서/ },
+  { re: /^P(0410|0411|0418|0491|0492|2440|2441|2444)$/, sys: '2차 공기 시스템', title: '2차 공기 분사 시스템 이상',
+    causes: [['2차 공기 펌프 불량·릴레이', 35, 'pump'], ['콤비 밸브(체크 밸브) 고착', 35, 'valve'], ['진공 제어 호스·전환 밸브', 20, 'hose'], ['퓨즈·배선', 10, 'wire']],
+    steps: ['냉간 시동 직후 엔진룸에서 펌프 소리(웅~) 1~2분 나는지 확인', '펌프 퓨즈·릴레이 점검', '콤비 밸브 호스를 빼서 물·카본이 있는지 확인', '진공 호스 균열 확인'],
+    verify: '냉간 시동 후 자체 점검 "2차 공기" 완료', parts: '2차 공기 펌프, 콤비 밸브', kw: /2차 공기 펌프|콤비 밸브/ },
+  { re: /^P010[5678]$/, sys: '흡기·진공', title: 'MAP(흡기압) 센서·진공 계통 이상',
+    causes: [['진공 누설 (PCV·밸브커버·흡기 호스)', 40, 'leak'], ['MAP 센서 불량', 25, 'sensor'], ['스로틀 바디 오염', 20, 'throttle'], ['MAP 센서 배선', 15, 'wire']],
+    steps: ['공회전 중 오일 주입구 캡을 열어 강하게 빨려 들어가거나 바람 소리가 나는지 확인 (PCV 의심)', '키 ON·시동 OFF에서 MAP 값이 대기압과 같은지(±3 kPa) 비교', '흡기 호스·진공 호스 균열 확인', '스로틀 바디 세척', '필요하면 MAP 센서 교체'],
+    verify: '연료 보정(장기)이 ±5% 안, 공회전 MAP 25~38 kPa, P0106이 다시 안 뜸', parts: 'PCV 밸브커버(07K 103 469 L 등), MAP 센서', kw: /PCV|밸브커버|07K ?103|MAP 센서|오일 주입구 캡|흡기 호스/ },
+  { re: /^P(0171|0174|2187|2189)$/, sys: '연료·공기', title: '연료 희박 (공기 과다·연료 부족)',
+    causes: [['진공 누설 (PCV·흡기 호스·가스켓)', 45, 'leak'], ['연료 압력 부족 (펌프·필터)', 25, 'fuel'], ['MAP/MAF 센서 오차', 20, 'sensor'], ['앞 산소 센서 오차', 10, 'o2']],
+    steps: ['공회전과 2,500 rpm에서 장기 보정 비교 — 공회전에서만 높으면 진공 누설', '오일 캡 흡입력·흡기 호스 점검', '연료 압력 측정'],
+    verify: '장기 연료 보정이 ±5% 안으로 돌아옴', parts: '흡기 호스, PCV, 연료 필터', kw: /PCV|흡기|연료 필터|연료 펌프/ },
+  { re: /^P(0172|0175|2188|2190)$/, sys: '연료·공기', title: '연료 농후 (연료 과다)',
+    causes: [['인젝터 누설', 35, 'inj'], ['연료 압력 과다 (레귤레이터)', 25, 'fuel'], ['산소 센서·MAP 센서 오차', 25, 'sensor'], ['증발가스 퍼지 밸브 고착', 15, 'purge']],
+    steps: ['장기 보정 확인', '퍼지 밸브 고착 점검', '인젝터 누설·연료 압력 점검'],
+    verify: '장기 연료 보정이 ±5% 안', parts: '인젝터, 퍼지 밸브', kw: /인젝터|퍼지/ },
+  { re: /^P030\d$/, sys: '점화', title: '실화',
+    causes: [['점화코일', 35, 'coil'], ['점화플러그', 30, 'plug'], ['인젝터', 15, 'inj'], ['진공 누설·압축 불량', 20, 'mech']],
+    steps: ['전체 스캔으로 기통별 실화 횟수 확인', '실화 기통의 코일을 옆 기통과 바꿔 실화가 따라가는지 확인 (따라가면 코일)', '플러그 상태·간극 확인, 오래됐으면 전체 교체', '인젝터 저항·분사 점검'],
+    verify: '기통별 실화 횟수 0, 실화 코드 재발 없음', parts: '점화코일, 점화플러그', kw: /점화코일|점화플러그|플러그|코일/ },
+  { re: /^P04[23]\d$/, sys: '배출가스', title: '촉매 효율 저하',
+    causes: [['촉매 노화', 50, 'cat'], ['배기 누설 (촉매 앞뒤)', 25, 'exh'], ['뒤 산소 센서 오차', 25, 'o2']],
+    steps: ['건강 검진의 뒤 산소 센서가 안정적인지 확인', '배기 누설 확인', '실화·농후 문제를 먼저 해결 (촉매를 상하게 함)'],
+    verify: '자체 점검 "촉매" 완료, 코드 재발 없음', parts: '촉매, 뒤 산소 센서', kw: /촉매|산소 센서/ },
+  { re: /^P(0128|011[5678])$/, sys: '냉각', title: '냉각수 온도·서모스탯 이상',
+    causes: [['서모스탯 열린 채 고장', 55, 'thermo'], ['냉각수 온도 센서', 30, 'sensor'], ['냉각수 부족', 15, 'level']],
+    steps: ['주행 15분 후 냉각수 온도가 80℃ 이상 오르는지 확인', '냉각수량 확인', '서모스탯 교체'],
+    verify: '주행 중 냉각수 85~105℃ 유지', parts: '서모스탯, 냉각수 온도 센서', kw: /서모스탯|냉각수/ },
+  { re: /^P01[3-6]\d$/, sys: '산소 센서', title: '산소 센서·히터 이상',
+    causes: [['산소 센서 노화·불량', 50, 'o2'], ['히터 회로·퓨즈', 25, 'heater'], ['배선·커넥터', 25, 'wire']],
+    steps: ['건강 검진의 산소 센서 결과 확인', '커넥터 부식 확인', '센서 교체'], verify: '자체 점검 "산소 센서" 완료', parts: '산소 센서', kw: /산소 센서/ },
+  { re: /^P04[4-5]\d$/, sys: '증발가스', title: '증발가스(EVAP) 누설·퍼지',
+    causes: [['주유 캡 체결 불량', 40, 'cap'], ['퍼지 밸브', 30, 'purge'], ['증발가스 호스 균열', 30, 'hose']],
+    steps: ['주유 캡을 딸깍 소리 날 때까지 잠그기', '퍼지 밸브·호스 점검'], verify: '자체 점검 "증발가스" 완료', parts: '주유 캡, 퍼지 밸브', kw: /주유 캡|퍼지/ },
+  { re: /^P0507$/, sys: '공회전', title: '공회전 RPM 높음',
+    causes: [['진공 누설', 45, 'leak'], ['스로틀 바디 오염·학습값', 40, 'throttle'], ['PCV', 15, 'pcv']],
+    steps: ['진공 누설 점검', '스로틀 바디 세척 후 기본 설정'], verify: '공회전 650~850 rpm', parts: '', kw: /스로틀|PCV/ },
+  { re: /^P056[23]$/, sys: '충전', title: '충전 전압 이상',
+    causes: [['발전기·레귤레이터', 50, 'alt'], ['배터리', 30, 'bat'], ['단자·접지 불량', 20, 'gnd']],
+    steps: ['시동 중 전압 13.5~14.8 V 확인', '배터리 단자·접지 청소', '발전기 점검'], verify: '건강 검진 충전 정상', parts: '발전기, 배터리', kw: /발전기|배터리/ },
+  { re: /^P07\d\d$/, sys: '변속기', title: '변속기 이상',
+    causes: [['변속기 오일(ATF) 노화·부족', 40, 'atf'], ['솔레노이드·밸브바디', 35, 'sol'], ['변속기 센서·배선', 25, 'wire']],
+    steps: ['전체 스캔으로 변속기 ECU 코드 확인', 'ATF 상태·교환 이력 확인', '전문점 점검'], verify: '변속기 코드 재발 없음', parts: 'ATF', kw: /ATF|변속기/ },
+];
+const kbFor = c => KB.find(k => k.re.test(c));
+
+function anaCollect() {
+  const sessions = Store.load().slice().reverse(); // 오래된 것부터
+  const hist = LS.get(HEALTH_KEY, []).slice().reverse();
+  const reads = []; // 고장코드를 읽은 시점들
+  for (const s of sessions) {
+    if (s.dtc) reads.push({ time: s.dtc.time || s.time, conf: s.dtc['확정'] || [], pend: s.dtc['대기 중'] || [], perm: s.dtc['영구'] || [] });
+    if (s.scan) { const all = { conf: [], pend: [], perm: [] }; for (const c of Object.values(s.scan.codes)) { all.conf.push(...c['확정']); all.pend.push(...c['대기 중']); all.perm.push(...c['영구']); } reads.push({ time: s.scan.time, ...all }); }
+  }
+  for (const h of hist) if (h.codes) reads.push({ time: h.time, conf: h.codes['확정'] || [], pend: h.codes['대기 중'] || [], perm: h.codes['영구'] || [] });
+  reads.sort((a, b) => a.time.localeCompare(b.time));
+  const lastScan = [...sessions].reverse().find(s => s.scan)?.scan;
+  const drives = sessions.filter(s => s.drive?.rows?.length > 5).map(s => s.drive);
+  return { reads, hist, lastScan, drives, svc: LS.get(SVC_KEY, []), car: Car.load(), lastHealth: hist[hist.length - 1] };
+}
+
+// 증상 표시 순간 분석 (주행 기록)
+function anaMarks(drives) {
+  const ev = [];
+  for (const d of drives) {
+    const col = k => d.cols.indexOf(k) + 1, ci = { speed: col('speed'), rpm: col('rpm'), map: col('map'), stft: col('stft'), tps: col('tps') };
+    for (const m of d.marks || []) {
+      const i = Math.min(d.rows.length - 1, Math.max(0, m - 1)), win = d.rows.slice(Math.max(0, i - 6), i + 3);
+      const v = (r, k) => (ci[k] ? +r[ci[k]] : NaN), arr = k => win.map(r => v(r, k)).filter(x => !isNaN(x));
+      const sp = arr('speed'), mp = arr('map'), st = arr('stft'), rp = arr('rpm');
+      if (!sp.length) continue;
+      ev.push({
+        decel: sp.length > 2 && sp[0] - sp[sp.length - 1] >= 5, accel: sp.length > 2 && sp[sp.length - 1] - sp[0] >= 5, stop: Math.max(...sp) < 3,
+        mapJump: mp.length ? Math.max(...mp) - Math.min(...mp) : 0, stftSwing: st.length ? Math.max(...st) - Math.min(...st) : 0,
+        rpmDip: rp.length ? Math.min(...rp) : null, speed: v(d.rows[i], 'speed'),
+      });
+    }
+  }
+  return ev;
+}
+
+function analyze() {
+  const D = anaCollect(), P = [];
+  const lastRead = D.reads[D.reads.length - 1];
+  const allCodes = [...new Set(D.reads.flatMap(r => [...r.conf, ...r.pend, ...r.perm]))];
+  const H = D.lastHealth, warmHist = D.hist.filter(h => h.running && h.ect >= 75);
+  for (const code of allCodes) {
+    const seen = D.reads.filter(r => r.conf.includes(code) || r.pend.includes(code));
+    const first = D.reads.find(r => r.conf.includes(code) || r.pend.includes(code) || r.perm.includes(code));
+    const now = lastRead ? (lastRead.conf.includes(code) ? 'conf' : lastRead.pend.includes(code) ? 'pend' : lastRead.perm.includes(code) ? 'perm' : 'gone') : 'conf';
+    const k = kbFor(code) || { sys: '기타', title: DTC_DESC[code] || '고장코드', causes: [['관련 센서·부품 불량', 50, 'x'], ['배선·커넥터', 30, 'w'], ['ECU 판단 오류·기타', 20, 'e']], steps: ['코드 번호로 차종별 정비 정보 검색', '관련 센서 커넥터·배선 점검'], verify: '코드 삭제 후 재발 없음', parts: '', kw: null };
+    const ev = [], causes = k.causes.map(([n, w, id]) => ({ n, w, id, why: [] }));
+    const bump = (id, d, why) => { const c = causes.find(x => x.id === id); if (c) { c.w += d; if (why) c.why.push(why); } };
+    ev.push(`처음 기록 ${fmtTime(first?.time)} · 확정/대기로 읽힌 횟수 ${seen.length}회`);
+    // 정비 이력: 마지막 발생 뒤 관련 정비를 했는지
+    const lastSeen = seen.length ? seen[seen.length - 1].time : first?.time;
+    const fix = k.kw ? D.svc.filter(e => k.kw.test(`${svcName(e)} ${e.part} ${e.memo}`) && (e.date || '') >= (lastSeen || '').slice(0, 10)) : [];
+    const fixAny = k.kw ? D.svc.filter(e => k.kw.test(`${svcName(e)} ${e.part} ${e.memo}`)) : [];
+    if (fixAny.length) ev.push(`관련 정비 기록: ${fixAny.map(e => `${fmtDate(e.date)} ${svcName(e)}${e.part && e.item !== OTHER ? ' ' + e.part : ''}`).join(', ')}`);
+    // 코드별 근거
+    const tests = D.lastScan?.tests || [];
+    if (/^P243/.test(code)) {
+      const t = tests.find(t => t.name.startsWith('2차 공기'));
+      if (t && !t.pass) { bump('sensor', 10, 'ECU 자체 검사(모드 06) 2차 공기 불합격'); ev.push('ECU 자체 검사: 2차 공기 불합격'); }
+      if (code === 'P2432') { bump('wire', 5); ev.push('Low(전압 낮음) 코드 — 센서 신호가 0 V 쪽: 센서 내부 불량 또는 신호선·5V 전원 단선'); }
+      if (code === 'P2433') { bump('wire', 10, 'High 코드는 신호선이 5 V와 붙거나 접지 끊김일 때 흔함'); }
+      const ff = D.lastScan?.freeze; if (ff?.dtc === code) { const e = ff.values.find(v => v[0].startsWith('냉각수')); if (e) ev.push(`고장 순간 냉각수 ${e[1]} — 2차 공기는 냉간 시동 직후에만 작동해 그때 검사됨`); }
+    }
+    if (/^P010[5-8]/.test(code) || /^P(0171|2187|0507)/.test(code)) {
+      if (warmHist.length) {
+        const lt = warmHist[warmHist.length - 1].ltft, mp = warmHist[warmHist.length - 1].map;
+        if (lt != null) { ev.push(`최근 검진 장기 연료 보정 ${lt >= 0 ? '+' : ''}${lt.toFixed(1)}%`); if (Math.abs(lt) < 5) { bump('leak', -25, '최근 연료 보정이 정상(±5% 안) — 지금은 진공 누설 흔적 없음'); } else if (lt > 8) bump('leak', 20, `장기 보정 +${lt.toFixed(1)}% — 공기가 새는 쪽`); }
+        if (mp != null) { ev.push(`최근 공회전 MAP ${mp.toFixed(0)} kPa`); if (mp > 40) bump('leak', 15, '공회전 흡기압이 높음'); }
+      }
+    }
+    if (/^P030/.test(code)) {
+      const mf = tests.filter(t => t.misfire && t.val > 0).sort((a, b) => b.val - a.val)[0];
+      if (mf) { ev.push(`기통별 실화: ${mf.name} ${mf.val}회로 가장 많음`); bump('coil', 10, `${mf.name}에 집중 — 그 기통 코일·플러그부터`); }
+      if (warmHist.length && warmHist[warmHist.length - 1].rpmSd > 60) ev.push(`공회전 흔들림 ±${warmHist[warmHist.length - 1].rpmSd.toFixed(0)} rpm`);
+      const plug = D.svc.filter(e => e.item === 'plug').sort((a, b) => (b.km || 0) - (a.km || 0))[0];
+      if (plug && D.car.km && D.car.km - (plug.km || 0) > 50000) bump('plug', 15, `점화플러그 교체 후 ${(D.car.km - plug.km).toLocaleString()} km 경과`);
+    }
+    if (fix.length) bump(causes[0].id, 0, `${fmtDate(fix[0].date)}에 관련 정비를 했습니다`);
+    // 상태 판정
+    let status, stTxt;
+    if (now === 'gone') { status = 3; stTxt = '해결됨 — 최근 읽었을 때 코드 없음'; }
+    else if (now === 'perm') { status = 2; stTxt = '수리 확인 중 — 영구 코드만 남음 (자체 점검 통과하면 지워짐)'; }
+    else if (fix.length) { status = 2; stTxt = '수리 확인 중 — 정비 뒤 코드를 지우고 주행해 재발 여부 확인'; }
+    else { status = now === 'conf' ? 0 : 1; stTxt = now === 'conf' ? '진행 중 — 확정 코드 (경고등 원인)' : '진행 중 — 대기 코드 (한 번 더 감지되면 확정)'; }
+    // P0106처럼 보정이 정상이고 영구만 남은 경우 원인 문장 정리
+    const tot = causes.reduce((s, c) => s + Math.max(3, c.w), 0);
+    causes.forEach(c => (c.p = Math.round(Math.max(3, c.w) / tot * 100)));
+    causes.sort((a, b) => b.p - a.p);
+    P.push({ code, k, status, stTxt, causes, ev, desc: DTC_DESC[code] || '' });
+  }
+  P.sort((a, b) => a.status - b.status);
+  // 증상 분석
+  const M = anaMarks(D.drives), S = [];
+  if (M.length) {
+    const n = M.length, dec = M.filter(e => e.decel).length, acc = M.filter(e => e.accel).length, stop = M.filter(e => e.stop).length;
+    const mj = M.filter(e => e.mapJump >= 12).length, sw = M.filter(e => e.stftSwing >= 10).length, dip = M.filter(e => e.rpmDip != null && e.rpmDip < 600).length;
+    S.push(`증상 표시 ${n}회: 감속 중 ${dec}회 · 가속 중 ${acc}회 · 정차 중 ${stop}회`);
+    if (mj) S.push(`${mj}회는 표시 순간 흡기압(MAP)이 12 kPa 이상 출렁 — 공기 유입 변화 (진공 누설·PCV·스로틀)`);
+    if (sw) S.push(`${sw}회는 단기 연료 보정이 10% 이상 흔들림 — 공연비가 순간적으로 틀어짐`);
+    if (dip) S.push(`${dip}회는 RPM이 600 아래로 떨어짐 — 공회전 제어(스로틀 바디 오염·진공 누설) 의심`);
+    if (dec >= n / 2 && !mj && !sw) S.push('감속 중 증상인데 엔진 값은 안정적 — 변속 충격(변속기·ATF·엔진 마운트) 쪽 가능성. 전체 스캔으로 변속기 코드 확인, ATF 교환 이력 확인 권장');
+  }
+  // 추세
+  const T = trendWarnings(LS.get(HEALTH_KEY, [])).map(w => `${w.title} → ${w.action}`);
+  return { P, S, T, SR: symAnalyze(), n: { sessions: Store.load().length, health: D.hist.length, drives: D.drives.length, marks: M.length } };
+}
+
+function renderAna() {
+  const R = analyze(), box = $('anaBox');
+  // 증상 기반 원인 후보
+  const SR = R.SR;
+  $('symRes').innerHTML = SR ? `<div class="prob" style="border:1px solid rgba(249,115,22,.4)"><b style="font-size:15px">증상 기반 원인 후보</b>
+      <div class="hint" style="margin:2px 0 8px">고른 증상·조건과 기록 근거를 함께 따진 결과입니다</div>
+      ${SR.map((r, i) => `<div class="cause"><div class="ch"><span>${i + 1}. ${r.n}</span><b>${r.p}%</b></div><div class="cb"><i style="width:${r.p}%"></i></div>
+        <div class="hint">맞는 증상: ${r.why.join(', ') || '-'}${r.evs.length ? '<br>' + r.evs.join('<br>') : ''}</div>
+        <div class="hint" style="color:var(--text)">→ 점검: ${r.check}</div></div>`).join('')}</div>` : '';
+  const stCol = ['var(--bad)', 'var(--warn)', 'var(--info)', 'var(--ok)'];
+  const act = R.P.filter(p => p.status < 2).length, chk = R.P.filter(p => p.status === 2).length;
+  $('anaSum').innerHTML = `<b style="font-size:17px">${act ? `해결할 문제 ${act}개` : '진행 중인 고장 없음'}${chk ? ` · 수리 확인 중 ${chk}개` : ''}</b><span>분석한 기록: 저장 ${R.n.sessions}개 · 검진 ${R.n.health}회 · 주행 기록 ${R.n.drives}개 · 증상 표시 ${R.n.marks}회</span>`;
+  box.innerHTML = (R.P.length ? R.P.map((p, i) => `<details class="prob" ${p.status < 2 ? 'open' : ''}>
+      <summary><span class="pdot" style="background:${stCol[p.status]}"></span><div><b>${p.code} · ${p.k.title}</b><span style="color:${stCol[p.status]}">${p.stTxt}</span></div></summary>
+      ${p.desc ? `<div class="hint">${p.desc}</div>` : ''}
+      <div class="psec">원인 후보 (가능성)</div>
+      ${p.causes.map(c => `<div class="cause"><div class="ch"><span>${c.n}</span><b>${c.p}%</b></div><div class="cb"><i style="width:${c.p}%"></i></div>${c.why.length ? `<div class="hint">${c.why.join(' · ')}</div>` : ''}</div>`).join('')}
+      <div class="psec">근거</div><ul class="pl">${p.ev.map(e => `<li>${e}</li>`).join('')}</ul>
+      <div class="psec">조치 순서</div><ol class="pl">${p.k.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+      <div class="psec">수리 확인</div><div class="hint" style="color:var(--text)">${p.k.verify}</div>
+      ${p.k.parts ? `<div class="psec">관련 부품</div><div class="hint" style="color:var(--text)">${p.k.parts}</div>` : ''}
+    </details>`).join('') : `<div class="empty">${icon('ok')}저장된 고장코드가 없습니다.<br>고장코드를 읽거나 건강 검진을 하면 분석합니다.</div>`) +
+    (R.S.length ? `<div class="card" style="background:var(--card2);margin-top:12px"><h2><svg><use href="#i-flag"/></svg>증상 분석 (주행 기록)</h2><ul class="pl">${R.S.map(s => `<li>${s}</li>`).join('')}</ul></div>`
+      : `<div class="hint" style="margin-top:12px">증상이 있을 때 대시보드의 [지금 증상 있음]을 눌러 두면, 그 순간의 값으로 원인을 더 좁혀 드립니다.</div>`) +
+    (R.T.length ? `<div class="card" style="background:var(--card2);margin-top:12px"><h2><svg><use href="#i-load"/></svg>나빠지는 추세</h2><ul class="pl">${R.T.map(s => `<li>${s}</li>`).join('')}</ul></div>` : '');
+  $('anaCopy').onclick = () => shareFile(anaText(R), 'obd-analysis', 'txt', 'text/plain');
+  return R;
+}
+function anaText(R) {
+  const L = ['[고장 분석]', `${fmtTime(new Date().toISOString())} · ${Car.load().name || ''}`, ''];
+  for (const p of R.P) {
+    L.push(`■ ${p.code} ${p.k.title} — ${p.stTxt}`);
+    L.push('원인 후보: ' + p.causes.map(c => `${c.n} ${c.p}%`).join(' / '));
+    L.push(...p.ev.map(e => '- ' + e));
+    L.push('조치: ' + p.k.steps.map((s, i) => `${i + 1}) ${s}`).join(' '), '확인: ' + p.k.verify, '');
+  }
+  const A = LS.get(SYM_KEY, {});
+  if (R.SR) {
+    L.splice(3, 0, '■ 내 증상: ' + ['what', 'when', 'shift', 'freq', 'hist'].map(k => (A[k] || []).join(', ')).filter(Boolean).join(' / '),
+      ...R.SR.map((r, i) => `${i + 1}) ${r.n} ${r.p}% — ${r.why.join(', ')}${r.evs.length ? ' · ' + r.evs.join(' · ') : ''} → 점검: ${r.check}`), '');
+  }
+  if (R.S.length) L.push('■ 증상 분석', ...R.S.map(s => '- ' + s), '');
+  if (R.T.length) L.push('■ 추세', ...R.T.map(s => '- ' + s));
+  return L.join('\n');
+}
+$('tileAna').onclick = () => { go('ana'); renderSymQ(); renderAna(); };
+// ---------- 증상 문진: 눌러서 고르는 질문 → 증상 기반 원인 후보 ----------
+const SYM_KEY = 'obd_symptoms_v1';
+const SYM_Q = [
+  { id: 'what', q: '어떤 증상이 있나요?', multi: true, opts: ['엔진 떨림(부조)', '변속 충격', '변속이 늦음', '가속 힘 부족', '시동 꺼짐', '시동이 잘 안 걸림', '공회전 RPM 오르내림', '연비 나빠짐', '이상한 소리', '타는·연료 냄새', '과열', '경고등만 켜짐'] },
+  { id: 'when', q: '언제 나타나나요?', multi: true, opts: ['냉간 시동 직후', '엔진 데워진 뒤', '오래 주행한 뒤', '정차·공회전 중', '출발·가속할 때', '정속 주행 중', '감속할 때', '정차 직전', '정체 구간', '비 오는 날·습할 때', '에어컨 켤 때'] },
+  { id: 'shift', q: '변속 충격은 어느 때인가요?', multi: true, show: a => a.what?.includes('변속 충격') || a.what?.includes('변속이 늦음'), opts: ['출발 후 올라갈 때(1→2, 2→3)', '감속하며 내려갈 때(3→2→1)', 'N→D·R 넣을 때', '가속 페달 밟는 순간'] },
+  { id: 'freq', q: '얼마나 자주 나타나나요?', multi: false, opts: ['항상', '자주', '가끔', '한 번'] },
+  { id: 'hist', q: '최근에 이런 일이 있었나요?', multi: true, opts: ['ATF 3년 넘게 안 바꿈', '최근 부품 교체 후 생김', '배터리 교체·방전 후 생김', '주유 후 생김'] },
+];
+// 원인 규칙: 증상·조건이 맞으면 점수, 기록 근거로 가감
+const SYM_RULES = [
+  { n: '진공 누설 (PCV·흡기 호스)', s: { '엔진 떨림(부조)': 3, '공회전 RPM 오르내림': 3, '연비 나빠짐': 1, '시동 꺼짐': 2 }, c: { '정차·공회전 중': 2, '정차 직전': 2, '감속할 때': 2, '엔진 데워진 뒤': 1, '오래 주행한 뒤': 1 },
+    ev: x => x.ltft == null ? 0 : x.ltft > 8 ? [6, `장기 연료 보정 +${x.ltft.toFixed(1)}% (공기가 새는 쪽)`] : Math.abs(x.ltft) < 5 ? [-5, `최근 장기 보정 ${x.ltft.toFixed(1)}%로 정상`] : 0,
+    check: '공회전 중 오일 주입구 캡 흡입력·바람 소리, 흡기·진공 호스 균열, 건강 검진의 장기 연료 보정' },
+  { n: '점화코일·점화플러그', s: { '엔진 떨림(부조)': 4, '가속 힘 부족': 2, '연비 나빠짐': 1, '시동이 잘 안 걸림': 1 }, c: { '비 오는 날·습할 때': 3, '냉간 시동 직후': 1, '출발·가속할 때': 2 },
+    ev: x => x.misfire ? [6, `기통별 실화: ${x.misfire}`] : x.plugKm > 50000 ? [3, `플러그 교체 후 ${x.plugKm.toLocaleString()} km`] : x.rpmSd > 60 ? [3, `공회전 흔들림 ±${x.rpmSd.toFixed(0)} rpm`] : 0,
+    check: '전체 스캔의 기통별 실화 횟수, 실화 기통 코일을 옆 기통과 바꿔 보기, 플러그 상태·교체 시기' },
+  { n: '스로틀 바디 오염·공회전 학습값', s: { '공회전 RPM 오르내림': 3, '시동 꺼짐': 3, '엔진 떨림(부조)': 1 }, c: { '정차 직전': 3, '정차·공회전 중': 2, '에어컨 켤 때': 2, '감속할 때': 1 },
+    ev: x => x.dip ? [4, `증상 표시 때 RPM이 600 아래로 ${x.dip}회 떨어짐`] : 0, check: '스로틀 바디 세척 후 기본 설정(학습), 공회전 650~850 rpm 유지 확인' },
+  { n: '변속기 (ATF 노화·밸브바디·변속 학습값)', s: { '변속 충격': 5, '변속이 늦음': 4, '가속 힘 부족': 1 }, c: { '정체 구간': 3, '감속할 때': 2, '정차 직전': 2, '출발·가속할 때': 2, '엔진 데워진 뒤': 1, '오래 주행한 뒤': 1 },
+    sh: { '감속하며 내려갈 때(3→2→1)': 3, '출발 후 올라갈 때(1→2, 2→3)': 2, '가속 페달 밟는 순간': 1 }, h: { 'ATF 3년 넘게 안 바꿈': 4 },
+    ev: x => x.tcm ? [6, `변속기 ECU 고장코드 ${x.tcm}`] : x.atfOver ? [3, 'ATF 교체 시기 지남'] : 0,
+    check: '전체 스캔으로 변속기(TCM) 코드 확인, ATF 상태·양·교환 이력, 변속 학습값 초기화(정비소), 밸브바디 점검' },
+  { n: '엔진·변속기 마운트', s: { '변속 충격': 2, '엔진 떨림(부조)': 1, '이상한 소리': 2 }, c: { '출발·가속할 때': 1, '정차·공회전 중': 1 }, sh: { 'N→D·R 넣을 때': 4, '가속 페달 밟는 순간': 2 },
+    ev: () => 0, check: '브레이크 밟고 D·R에 넣을 때 엔진이 크게 흔들리는지, 마운트 고무 갈라짐 확인' },
+  { n: '진공 누설로 인한 감속 시 공연비 변화', s: { '변속 충격': 2, '엔진 떨림(부조)': 2 }, c: { '감속할 때': 3, '정차 직전': 3 },
+    ev: x => x.mapJump ? [6, `증상 표시 순간 흡기압 출렁 ${x.mapJump}회`] : x.marksDec && !x.mapJump ? [-3, '증상 표시 때 흡기압은 안정적'] : 0,
+    check: '감속 중 증상 표시를 여러 번 해서 MAP·연료 보정이 튀는지 확인 (튀면 진공 쪽, 안정적이면 변속기 쪽)' },
+  { n: '2차 공기 시스템', s: { '경고등만 켜짐': 3, '이상한 소리': 1 }, c: { '냉간 시동 직후': 4 },
+    ev: x => x.secAir ? [8, `고장코드 ${x.secAir}`] : 0, check: '고장 분석의 2차 공기 항목 조치 순서' },
+  { n: '연료 계통 (연료 펌프·필터·인젝터)', s: { '가속 힘 부족': 3, '시동이 잘 안 걸림': 3, '시동 꺼짐': 2 }, c: { '오래 주행한 뒤': 2, '엔진 데워진 뒤': 1, '출발·가속할 때': 2 }, h: { '주유 후 생김': 3 },
+    ev: x => x.ltft != null && x.ltft > 10 ? [2, '희박 경향'] : 0, check: '연료 압력 측정, 연료 필터 교체 시기, 가속 시 단기 연료 보정이 크게 +로 가는지' },
+  { n: 'MAP 센서·흡기 계통', s: { '가속 힘 부족': 2, '변속이 늦음': 1, '연비 나빠짐': 1 }, c: { '출발·가속할 때': 1, '정차 직전': 1 },
+    ev: x => x.mapCode ? [4, `고장코드 ${x.mapCode}`] : 0, check: '키 ON·시동 OFF에서 MAP이 대기압과 같은지, 공회전 MAP 25~38 kPa' },
+  { n: '서모스탯·냉각수 온도 센서', s: { '연비 나빠짐': 2, '과열': 3 }, c: { '정속 주행 중': 1 },
+    ev: x => x.cold ? [5, '주행해도 냉각수가 충분히 오르지 않음'] : 0, check: '주행 15분 후 냉각수 85℃ 이상인지, 냉각수량·팬 작동' },
+  { n: '배터리·충전 계통', s: { '시동이 잘 안 걸림': 3, '시동 꺼짐': 1 }, c: {}, h: { '배터리 교체·방전 후 생김': 3 },
+    ev: x => x.volt && x.volt < 13.3 ? [4, `충전 전압 ${x.volt.toFixed(2)} V`] : 0, check: '시동 중 13.5~14.8 V, 배터리 단자·접지' },
+  { n: '산소 센서·촉매', s: { '연비 나빠짐': 2, '타는·연료 냄새': 3 }, c: {},
+    ev: x => x.o2bad ? [4, x.o2bad] : 0, check: '건강 검진의 산소 센서·촉매 결과' },
+  { n: '최근 교체한 부품의 장착·호환 문제', s: {}, c: {}, h: { '최근 부품 교체 후 생김': 5 }, ev: () => 0, check: '최근 교체 부품의 커넥터 체결·호스 연결·부품 번호(차대번호로) 다시 확인' },
+];
+function symEvidence() {
+  const D = anaCollect(), H = D.hist.filter(h => h.running && h.ect >= 75).pop() || D.lastHealth || {};
+  const last = D.reads[D.reads.length - 1] || { conf: [], pend: [], perm: [] }, act = [...last.conf, ...last.pend];
+  const tests = D.lastScan?.tests || [], mf = tests.filter(t => t.misfire && t.val > 0).sort((a, b) => b.val - a.val)[0];
+  const plug = D.svc.filter(e => e.item === 'plug').sort((a, b) => (b.km || 0) - (a.km || 0))[0];
+  // 변속기 코드: 변속기 ECU가 보낸 것 중 변속기 영역(P07xx~P09xx)만 — 엔진 코드가 중복 응답돼도 섞이지 않게
+  const tcm = [...new Set(D.lastScan ? Object.entries(D.lastScan.codes).filter(([n]) => /변속/.test(n)).flatMap(([, c]) => [...c['확정'], ...c['대기 중']]).filter(c => /^P0[789]/.test(c)) : [])];
+  const M = anaMarks(D.drives);
+  const atf = maintStatus(MAINT.find(m => m.id === 'atf'), LS.get(MAINT_KEY, {}).atf, Number(D.car.km) || null);
+  return {
+    ltft: H.ltft ?? null, rpmSd: H.rpmSd, volt: H.running ? H.volt : null, cold: H.running && H.ect != null && H.ect < 75,
+    misfire: mf ? `${mf.name} ${mf.val}회` : '', plugKm: plug && D.car.km ? D.car.km - (plug.km || 0) : 0,
+    tcm: tcm.join(', '), atfOver: atf.level >= 2, secAir: act.filter(c => /^P(243|041|049|244)/.test(c)).join(', '), mapCode: act.filter(c => /^P010[5-8]/.test(c)).join(', '),
+    mapJump: M.filter(e => e.mapJump >= 12).length, dip: M.filter(e => e.rpmDip != null && e.rpmDip < 600).length, marksDec: M.filter(e => e.decel).length,
+    o2bad: (H.findings || []).filter(f => f.sys === 'emis' && f.level >= 2).map(f => f.title).join(', '),
+  };
+}
+function symAnalyze() {
+  const A = LS.get(SYM_KEY, {}), sel = k => A[k] || [];
+  if (!sel('what').length) return null;
+  const X = symEvidence(), freqW = { '항상': 1.2, '자주': 1.1, '가끔': 1, '한 번': 0.8 }[A.freq?.[0]] || 1;
+  const R = SYM_RULES.map(r => {
+    let sc = 0; const why = [];
+    for (const s of sel('what')) if (r.s[s]) { sc += r.s[s]; why.push(s); }
+    if (!sc && !(r.h && sel('hist').some(h => r.h[h]))) return null; // 고른 증상과 관계없는 원인은 뺌
+    for (const c of sel('when')) if (r.c[c]) { sc += r.c[c]; why.push(c); }
+    for (const c of sel('shift')) if (r.sh?.[c]) { sc += r.sh[c]; why.push(c); }
+    for (const c of sel('hist')) if (r.h?.[c]) { sc += r.h[c]; why.push(c); }
+    const e = r.ev(X); const evs = [];
+    if (e) { sc += e[0]; evs.push((e[0] > 0 ? '기록 근거: ' : '기록상 가능성 낮춤: ') + e[1]); }
+    return { n: r.n, sc: Math.max(0.5, sc * freqW), why, evs, check: r.check };
+  }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 5);
+  const tot = R.reduce((s, r) => s + r.sc, 0);
+  R.forEach(r => (r.p = Math.round(r.sc / tot * 100)));
+  return R;
+}
+function renderSymQ() {
+  const A = LS.get(SYM_KEY, {});
+  $('symQ').innerHTML = SYM_Q.filter(q => !q.show || q.show(A)).map(q => `<div class="sq"><div class="sqq">${q.q}${q.multi ? ' <span class="hint">(여러 개)</span>' : ''}</div>
+    <div class="chips2" data-q="${q.id}" data-multi="${q.multi ? 1 : 0}">${q.opts.map(o => `<button class="${(A[q.id] || []).includes(o) ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('');
+  $('symSaved').textContent = A.time ? `마지막 저장 ${fmtTime(A.time)}` : '';
+}
+$('symQ').addEventListener('click', e => {
+  const b = e.target.closest('.chips2 button'); if (!b) return;
+  e.stopPropagation();
+  const g = b.parentElement, id = g.dataset.q, A = LS.get(SYM_KEY, {}), cur = new Set(A[id] || []);
+  if (g.dataset.multi === '1') cur.has(b.textContent) ? cur.delete(b.textContent) : cur.add(b.textContent);
+  else { const had = cur.has(b.textContent); cur.clear(); if (!had) cur.add(b.textContent); }
+  A[id] = [...cur]; A.time = new Date().toISOString(); LS.set(SYM_KEY, A);
+  renderSymQ(); renderAna();
+}, true);
+$('symReset').onclick = () => { LS.set(SYM_KEY, {}); renderSymQ(); renderAna(); toast('증상 선택을 지웠습니다'); };
+
+$('anaRefresh').onclick = () => { renderAna(); toast('다시 분석했습니다'); };
 
 setConnected(false);
 renderHistory();
