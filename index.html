@@ -1261,6 +1261,8 @@ $('btnLive').onclick = async () => {
     log(`지원 PID ${Live.sup.size}개: ${[...Live.sup].join(' ')}`);
     renderLiveList();
   }
+  // 건강 검진 등에서 지원 목록만 먼저 찾은 경우에도 화면을 그린다
+  if (!$('plist').children.length || !$('live').children.length) renderLiveList();
   for (const pid of liveTargets()) await readPid(pid);
   setReport('live', { time: new Date().toISOString(), values: Object.entries(Live.vals).filter(([k]) => PID_MAP[k]).map(([k, v]) => [PID_MAP[k][1], v]) });
 };
