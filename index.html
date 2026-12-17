@@ -62,6 +62,8 @@
   .tile .desc { font-size:11.5px; color:var(--muted); font-weight:400; margin-top:-3px; }
   .tile.dtc .ic { background:rgba(239,68,68,.15); color:#f87171; }
   .tile.hl .ic { background:rgba(34,197,94,.15); color:#4ade80; }
+  .tile.scan .ic { background:rgba(56,189,248,.15); color:#7dd3fc; }
+  .tile.car .ic { background:rgba(192,132,252,.15); color:#d8b4fe; }
   .tile.live .ic { background:rgba(59,130,246,.15); color:var(--accent2); }
   .tile.mon .ic { background:rgba(34,197,94,.15); color:#4ade80; }
   .tile.rec .ic { background:rgba(244,63,94,.15); color:#fb7185; }
@@ -370,6 +372,8 @@
   <symbol id="t-list" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="17" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 3h6v3H9z" fill="currentColor"/><path d="M7.5 11l1.5 1.5 2.5-2.5M14 11.3h3M7.5 16.5l1.5 1.5 2.5-2.5M14 16.8h3"/></symbol>
   <symbol id="t-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6v6.9M9.5 11.3 2.8 10M14.5 11.3 21.2 10"/><circle cx="19.5" cy="4.5" r="2.6" fill="#f43f5e" stroke="var(--card)" stroke-width="1.4"/></symbol>
   <symbol id="t-export" viewBox="0 0 24 24"><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5" fill="currentColor" fill-opacity=".18"/><path d="M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6.5M13.5 3v5h5v4M13.5 3l5 5M8 12h5M8 15.5h3"/><path d="M15 18h7M19 15l3 3-3 3"/></symbol>
+  <symbol id="t-scan" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="16" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M6.5 7.5h6M6.5 11h4M6.5 14.5h3"/><circle cx="16" cy="15.5" r="4" fill="var(--card)"/><circle cx="16" cy="15.5" r="4"/><path d="M19 18.5l2.5 2.5" stroke-width="2.2"/></symbol>
+  <symbol id="t-carinfo" viewBox="0 0 24 24"><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5" fill="currentColor" fill-opacity=".18"/><path d="M4.5 16H3v-4.5L5 7h12l2 4.5V16h-1.5M7.5 16h7M4.5 11.5h13"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="15.5" cy="16.5" r="1.8"/><circle cx="19" cy="5" r="3.2" fill="var(--card)"/><path d="M19 3.7v.1M19 5.2v1.6" stroke-width="1.6"/><circle cx="19" cy="5" r="3.2" stroke-width="1.3"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/></symbol>
 </svg>
@@ -394,7 +398,6 @@
     <button class="btn primary" id="btnInstall">설치</button>
     <button class="x" id="btnInstallX" aria-label="닫기">✕</button>
   </div>
-  <button class="mycar" id="myCar" hidden></button>
 
   <div class="conn" id="connCard">
     <div class="bt"><svg><use href="#i-bt"/></svg></div>
@@ -404,30 +407,19 @@
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
-  <div class="wides">
-    <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#i-speed"/></svg></span><span>대시보드<small>속도·RPM·그래프</small></span></button>
-    <button class="wide car" id="goCar"><span class="ic"><svg><use href="#i-car"/></svg></span><span>내 차 정보<small>차대번호·ECU·메모</small></span></button>
-  </div>
-
-  <div class="simrow">
-    <label class="switch"><input type="checkbox" id="simOn">가상 차량 테스트</label>
-    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
-  </div>
-
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
     <button class="tile hl" id="tileHealth"><span class="ic"><svg><use href="#t-health"/></svg></span>내 차 건강<span class="desc" id="tileHealthDesc">검진·점검 예고</span></button>
     <button class="tile dtc" id="btnDtc" disabled><span class="ic"><svg><use href="#t-cel"/></svg></span>고장코드<span class="desc">확정·대기·영구</span></button>
-    <button class="tile live" id="btnLive" disabled><span class="ic"><svg><use href="#t-speedo"/></svg></span>실시간 값<span class="desc">센서 계기판</span></button>
+    <button class="tile scan" id="tileScan" disabled><span class="ic"><svg><use href="#t-scan"/></svg></span>전체 스캔<span class="desc">모든 정보 읽기</span></button>
     <button class="tile mon" id="btnMon" disabled><span class="ic"><svg><use href="#t-list"/></svg></span>자체 점검<span class="desc">차가 스스로 점검</span></button>
     <button class="tile rec" id="btnRec" disabled><span class="ic"><svg><use href="#t-wheel"/></svg></span><span class="lbl">주행 기록</span><span class="desc">증상 추적</span></button>
-    <button class="tile clr" id="btnClear" disabled style="display:none"><span class="ic"><svg><use href="#i-trash"/></svg></span>코드 삭제<span class="desc">경고등 끄기</span></button>
-    <button class="tile exp" id="btnExport"><span class="ic"><svg><use href="#t-export"/></svg></span>내보내기<span class="desc">리포트 공유</span></button>
+    <button class="tile car" id="tileCar"><span class="ic"><svg><use href="#t-carinfo"/></svg></span>내 차 정보<span class="desc">차량·정비 이력</span></button>
   </div>
 
-  <div class="sec-title">최근 진단 요약</div>
-  <div class="card" id="summary"><div class="empty"><svg><use href="#i-clock"/></svg>아직 진단 기록이 없습니다.<br>어댑터를 연결하고 고장코드를 읽어 보세요.</div></div>
 
+  <!-- 화면에 안 보이는 동작용 버튼 (다른 화면의 버튼이 이것을 부름) -->
+  <button id="btnLive" disabled hidden></button><button id="btnClear" disabled hidden></button>
   <div class="card hint" id="unsupported" hidden>
     이 브라우저는 웹 블루투스를 지원하지 않습니다. 안드로이드 폰의 <b>Chrome</b>으로 열어 주세요. (아이폰 Safari는 지원하지 않습니다.)
   </div>
@@ -437,7 +429,7 @@
 <div class="page" data-page="car">
   <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
   <div class="carhero"><div class="ic"><svg><use href="#i-car"/></svg></div>
-    <div><b id="heroName">내 차 정보</b><span id="heroSub">차량 정보를 입력하거나 차에서 읽어 오세요</span></div></div>
+    <div><b id="heroName">내 차 정보</b><span id="heroSub">차량 정보를 입력하거나 차에서 읽어 오세요</span><span id="heroVin" style="display:block;font-family:ui-monospace,monospace;font-size:12px;opacity:.75;margin-top:3px"></span></div></div>
   <button class="btn" id="btnReg" style="width:100%;margin-bottom:12px"><svg><use href="#i-file"/></svg><span>내 차 등록</span></button>
 
   <div class="card">
@@ -446,18 +438,8 @@
   </div>
 
   <div class="card">
-    <h2><svg><use href="#i-file"/></svg>차량 정보<span class="act"><button class="btn primary" id="btnCarSave"><svg><use href="#i-ok"/></svg>저장</button></span></h2>
-    <label class="fld"><span>차종 (예: 폭스바겐 파사트 2.5)</span><input id="cName" autocomplete="off"></label>
-    <div class="two">
-      <label class="fld"><span>연식</span><input id="cYear" inputmode="numeric" autocomplete="off"></label>
-      <label class="fld"><span>주행거리 (km)</span><input id="cKm" inputmode="numeric" autocomplete="off"></label>
-    </div>
-    <div class="two">
-      <label class="fld"><span>엔진</span><input id="cEngine" autocomplete="off"></label>
-      <label class="fld"><span>변속기</span><input id="cTrans" autocomplete="off"></label>
-    </div>
-    <label class="fld"><span>차대번호 (VIN)</span><input id="cVin" autocomplete="off" style="font-family:ui-monospace,monospace;text-transform:uppercase"></label>
-    <label class="fld"><span>메모 — 부품번호, 정비 이력, 증상</span><textarea id="cMemo"></textarea></label>
+    <h2><svg><use href="#i-file"/></svg>메모<span class="act"><button class="btn primary" id="btnCarSave"><svg><use href="#i-ok"/></svg>저장</button></span></h2>
+    <label class="fld"><span>부품번호, 증상, 정비소 연락처 등</span><textarea id="cMemo"></textarea></label>
     <div class="hint">이 휴대폰의 브라우저에만 저장됩니다. 리포트를 내보내면 차량 정보도 함께 들어갑니다.</div>
   </div>
 
@@ -581,7 +563,7 @@
     </div>
     <div class="empty" id="liveEmpty"><svg><use href="#i-gauge"/></svg>새로고침을 누르면 이 차가 지원하는 값을 모두 찾아<br>분류별로 보여 줍니다. ★로 즐겨찾기를 고정하세요.</div>
   </div>
-  <div class="card">
+  <div class="card" hidden>
     <h2><svg><use href="#i-rec"/></svg>주행 기록<span class="act"><button class="btn" data-proxy="btnRec" id="recProxy"><svg><use href="#i-rec"/></svg><span>시작</span></button></span></h2>
     <div id="recBox" hidden>
       <div class="recbar"><span class="dot"></span><span id="recStatus">기록 중</span></div>
@@ -594,7 +576,7 @@
 <!-- 기록 -->
 <div class="page" data-page="hist">
   <div class="card">
-    <h2><svg><use href="#i-clock"/></svg>저장된 기록</h2>
+    <h2><svg><use href="#i-clock"/></svg>저장된 기록<span class="act"><button class="btn primary" id="btnExport"><svg><use href="#t-export"/></svg>지금 리포트</button></span></h2>
     <div id="hist" class="hint">저장된 기록이 없습니다.</div>
   </div>
   <div class="card">
@@ -602,6 +584,15 @@
       <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
       <div id="log"></div>
     </details>
+  </div>
+  <div class="card">
+    <h2><svg><use href="#i-gauge"/></svg>개발·테스트</h2>
+    <div class="hint" style="margin-bottom:8px">차 없이 앱을 시험할 때만 쓰세요. 켜고 홈의 [연결]을 누르면 가상 차량에 연결됩니다.</div>
+  <div class="simrow" style="margin-top:0">
+    <label class="switch"><input type="checkbox" id="simOn">가상 차량 테스트</label>
+    <select id="simSc"><option value="normal">정상 차량</option><option value="mine">센서 고장 (P2432)</option><option value="leak">진공 누설 (P0171)</option></select>
+  </div>
+
   </div>
 </div>
 
@@ -1151,7 +1142,7 @@ function setConnected(on) {
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
   if (!on && recording) stopRecording();
-  for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan']) $(id).disabled = !on;
+  for (const id of ['dRec', 'dMark', 'btnCarRead', 'btnScan', 'tileScan']) $(id).disabled = !on;
   if (!on && Dash.on) dashStop();
   if (on) dashStart();
 }
@@ -1468,6 +1459,7 @@ async function startRecording() {
     dr.rows.push(row);
     if (Dash.on) { const o = {}; REC_PIDS.forEach((p, i) => (o[p[1]] = row[i + 1])); dashFeed(o); }
     $('recStatus').textContent = `${dr.rows.length}개 기록 · ${Math.round((Date.now() - t0) / 1000)}초 · 증상 표시 ${dr.marks.length}회`;
+    if (Dash.on) $('dState').innerHTML = `<b style="color:#fca5a5">● 주행 기록 중</b> · ${dr.rows.length}개 · ${Math.round((Date.now() - t0) / 1000)}초 · 증상 ${dr.marks.length}회`;
     if (dr.rows.length >= MAX_ROWS) { log('기록 한도에 도달해 멈춥니다.'); stopRecording(); break; }
     if (Date.now() - lastSave > 15000) { saveSession(); lastSave = Date.now(); } // 15초마다 저장
   }
@@ -1512,6 +1504,7 @@ function renderHistory() {
 
 // 홈 화면: 가장 최근 고장코드·모니터 결과 요약
 function renderSummary(list) {
+  if (!$('summary')) return; // 홈 요약은 '내 차 건강'으로 대체
   const d = list.find(s => s.dtc)?.dtc, m = list.find(s => s.monitors)?.monitors;
   if (!d && !m) return;
   const cnt = k => (d?.[k] || []).length;
@@ -1820,7 +1813,7 @@ function go(p) {
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.go); };
 document.querySelectorAll('[data-proxy]').forEach(b => (b.onclick = () => $(b.dataset.proxy).onclick()));
-for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnClear: 'diag', btnLive: 'live', btnRec: 'live' }))
+for (const [id, p] of Object.entries({ btnDtc: 'diag', btnMon: 'diag', btnRec: 'dash' }))
   $(id).addEventListener('click', () => go(p));
 $('simOn').addEventListener('change', () => {
   $('simSc').disabled = !$('simOn').checked;
@@ -1838,7 +1831,7 @@ $('autoLive').onchange = async e => {
 
 // ---------- 내 차 정보 ----------
 const CAR_KEY = 'obd_car_v1';
-const CAR_FIELDS = { name: 'cName', year: 'cYear', km: 'cKm', engine: 'cEngine', trans: 'cTrans', vin: 'cVin', memo: 'cMemo' };
+const CAR_FIELDS = { memo: 'cMemo' }; // 나머지 차량 정보는 [등록 정보 수정]에서
 const Car = {
   load() { try { return JSON.parse(localStorage.getItem(CAR_KEY) || '{}'); } catch (e) { return {}; } },
   save(c) { try { localStorage.setItem(CAR_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } },
@@ -1858,9 +1851,10 @@ function renderCar() {
   const c = Car.load();
   for (const [k, id] of Object.entries(CAR_FIELDS)) $(id).value = c[k] || '';
   const v = vinInfo(c.vin);
-  $('heroName').textContent = c.name || '내 차 정보';
+  $('heroName').textContent = (c.name || '내 차 정보') + (c.year ? ` (${c.year})` : '');
   $('heroSub').textContent = [c.year && c.year + '년식', c.fuel, c.engine, c.trans, c.km && Number(c.km).toLocaleString() + ' km'].filter(Boolean).join(' · ')
-    || (v ? `${v.maker} · ${v.year}` : '차량 정보를 입력하거나 차에서 읽어 오세요');
+    || (v ? `${v.maker} · ${v.year}` : '[내 차 등록]으로 차량 정보를 넣어 주세요');
+  $('heroVin').textContent = c.vin || '';
   // 홈 상단 부제목에 차 이름 표시
   document.querySelector('.brand small').textContent = c.name ? c.name + (c.year ? ` (${c.year})` : '') : 'ELM327 블루투스 진단';
   if (c.ecu) showEcu(c.ecu);
@@ -1909,12 +1903,11 @@ $('btnCarRead').onclick = async () => {
 $('btnCarSave').onclick = () => {
   const c = Car.load();
   for (const [k, id] of Object.entries(CAR_FIELDS)) c[k] = $(id).value.trim();
-  c.vin = c.vin.toUpperCase();
   toast(Car.save(c) ? '저장했습니다' : '저장할 수 없습니다 (저장소 사용 불가)');
   renderCar(); if (typeof renderRegBar === 'function') renderRegBar();
 };
-$('goDash').onclick = () => go('dash');
-$('goCar').onclick = () => go('car');
+$('tileCar').onclick = () => go('car');
+$('tileScan').onclick = () => { go('diag'); $('btnScan').click(); };
 document.querySelectorAll('[data-go-btn]').forEach(b => (b.onclick = () => go(b.dataset.goBtn)));
 renderCar();
 
@@ -2468,15 +2461,9 @@ $('regClose').onclick = () => { if (regStep === REG_STEPS || confirm('등록을 
 function renderRegBar() {
   const c = Car.load();
   $('regBar').hidden = !!c.registered;
-  $('myCar').hidden = !c.registered;
-  if (c.registered) $('myCar').innerHTML = `<div class="ic">${icon('car')}</div><div class="tx">
-      <small>내 차</small><b>${c.name || '내 차'}${c.year ? ` <span style="display:inline;font-size:14px;opacity:.8">${c.year}</span>` : ''}</b>
-      <span>${[c.fuel, c.engine, c.trans].filter(Boolean).join(' · ') || '엔진·변속기 정보 없음'}</span>
-      ${c.km ? `<div class="km">${Number(c.km).toLocaleString()} km</div>` : ''}${c.vin ? `<div class="vin">${c.vin}</div>` : ''}</div>${icon('chev')}`;
   $('btnReg').querySelector('span').textContent = c.registered ? '등록 정보 수정' : '내 차 등록';
 }
 $('regBar').onclick = openReg;
-$('myCar').onclick = () => go('car');
 $('btnReg').onclick = openReg;
 renderRegBar();
 
@@ -2643,6 +2630,7 @@ $('btnScan').onclick = async () => {
     $('scanProg').textContent = '';
     if (session?.scan) { saveSession(); session = { ...newSession(), adapter: session.adapter }; }
     setReport('scan', R);
+    { const c = Car.load(), e0 = R.ecus[0] || {}; c.ecu = { time: R.time, vin: R.info.vin, ecuName: e0.ecuName, cal: e0.cal, protocol: R.info.protocol, pids: Live.sup?.size }; if (R.info.vin && !c.vin) c.vin = R.info.vin; Car.save(c); renderCar(); }
     renderScan(R);
     log(`전체 스캔: ECU ${R.ecus.length}개, 검사 ${R.tests.length}개, 실시간 값 ${R.live.length}개`);
     toast('전체 스캔을 마쳤습니다', 2500);
