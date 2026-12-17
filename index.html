@@ -202,8 +202,10 @@
   .wide .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none; background:rgba(255,255,255,.14); color:#fff; }
   .wide small { display:block; font-size:11px; font-weight:400; opacity:.8; margin-top:2px; }
   .wide.dash { background:linear-gradient(135deg,#1d4ed8,#0ea5e9); }
-  .wide.sim { background:linear-gradient(135deg,#047857,#10b981); }
-  .wide.sim.on { box-shadow:0 0 0 2px #6ee7b7 inset; }
+  .brand h1 { flex:1; min-width:0; }
+  .simbtn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:16px; padding:6px 10px; font-size:12px; white-space:nowrap; }
+  .simbtn svg { font-size:15px; }
+  .simbtn.on { background:rgba(16,185,129,.16); border-color:rgba(16,185,129,.5); color:#6ee7b7; font-weight:600; }
   .wide.car { background:linear-gradient(135deg,#7c3aed,#db2777); }
   .wide:active { transform:scale(.97); }
   /* 내 차 정보 */
@@ -390,6 +392,7 @@
   <div class="brand">
     <div class="logo"><svg><use href="#i-car"/></svg></div>
     <h1>OBD 진단 도우미<small>ELM327 블루투스 진단</small></h1>
+    <button class="simbtn" id="goSim"><svg><use href="#t-sim"/></svg><span id="simTileSub">시뮬레이터</span></button>
   </div>
   <div class="chips">
     <div class="chip bad" id="chipConn"><svg><use href="#i-bt"/></svg><b id="st">연결 안 됨</b></div>
@@ -415,10 +418,7 @@
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
-  <div class="wides">
-    <button class="wide dash" id="goDash"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span>대시보드<small>계기·그래프·주행 기록</small></span></button>
-    <button class="wide sim" id="goSim"><span class="ic"><svg><use href="#t-sim"/></svg></span><span>시뮬레이터<small id="simTileSub">가상 차량으로 시험</small></span></button>
-  </div>
+  <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
 
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
@@ -2771,7 +2771,7 @@ function renderSim() {
   $('simGo').classList.toggle('primary', !on);
   $('simState').textContent = on ? `실행 중: ${$('simSc').selectedOptions[0].text} — 홈에서 진단 기능을 써 보세요` : '';
   $('goSim').classList.toggle('on', on);
-  $('simTileSub').textContent = on ? '실행 중 · ' + $('simSc').selectedOptions[0].text : '가상 차량으로 시험';
+  $('simTileSub').textContent = on ? '실행 중' : '시뮬레이터';
 }
 $('goSim').onclick = () => { go('sim'); renderSim(); };
 $('scList').onclick = e => {
