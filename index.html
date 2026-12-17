@@ -710,7 +710,7 @@
     <h2><svg><use href="#t-export"/></svg>웹 저장소 업로드<span class="act"><label class="switch"><input type="checkbox" id="upAuto">자동</label></span></h2>
     <div class="upst" id="upStatus">설정 전 — 아래에 저장소와 토큰을 넣어 주세요</div>
     <details id="upSet"><summary class="hint" style="cursor:pointer;padding:6px 0">설정 열기</summary>
-      <label class="fld"><span>저장소 (소유자/이름)</span><input id="upRepo" autocomplete="off" placeholder="danielsanam-ai/obd-logs"></label>
+      <label class="fld"><span>저장소 (소유자/이름)</span><input id="upRepo" autocomplete="off" placeholder="danielsanam-ai/odb-logs"></label>
       <label class="fld"><span>토큰 (이 휴대폰에만 저장)</span><input id="upToken" type="password" autocomplete="off" placeholder="github_pat_..."></label>
       <div class="two"><button class="btn" id="upTest">연결 확인</button><button class="btn primary" id="upSave">저장</button></div>
       <div class="hint" style="margin-top:8px">비공개 저장소를 만들고, 그 저장소 하나에만 Contents 읽기·쓰기 권한이 있는 토큰을 넣으세요.</div>
@@ -2799,7 +2799,7 @@ $('btnScan').onclick = async () => {
 const APP_VER = '2026-12-17';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
-  cfg() { return LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); },
+  cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
   set(c) { LS.set(this.KEY, c); },
   ready() { const c = this.cfg(); return !!(c.repo && c.token); },
 };
