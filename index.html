@@ -1260,11 +1260,14 @@ function setReport(key, value) {
   saveSession();
 }
 
+let isConnected = false;
 function setConnected(on) {
+  isConnected = on;
   $('st').textContent = on ? '연결됨' : '연결 안 됨';
   $('chipConn').className = 'chip ' + (on ? 'ok' : 'bad');
   $('connCard').classList.toggle('on', on);
-  $('btnConnect').querySelector('.lbl').textContent = on ? '재연결' : '연결';
+  $('btnConnect').querySelector('.lbl').textContent = on ? '연결 해제' : '연결';
+  $('btnConnect').classList.toggle('primary', !on); $('btnConnect').classList.toggle('danger', on);
   if (!on) { $('connName').textContent = '어댑터 연결 안 됨'; $('connSub').textContent = '키 ON 상태에서 연결하세요'; $('autoLive').checked = false; }
   for (const id of ['btnLive', 'btnDtc', 'btnClear', 'btnMon', 'btnRec']) $(id).disabled = !on;
   document.querySelectorAll('[data-proxy]').forEach(b => (b.disabled = !on));
@@ -1356,7 +1359,19 @@ function renderBtHint() {
   if (saved) $('btnOther').textContent = `어댑터 바꾸기 (현재: ${saved.name || '이름 없음'})`;
 }
 // [연결]: 기억한 어댑터가 있으면 기기 선택 창 없이 바로 연결 → 안 되면 선택 창
+// 연결 해제: 기록 저장, 자동 재연결 막기
+function doDisconnect() {
+  BT.tok++;
+  if (recording) stopRecording();
+  if (elm) { elm.closing = true; try { elm.disconnect(); } catch (e) {} }
+  elm = null;
+  setConnected(false);
+  if ($('simOn').checked) { $('simOn').checked = false; if (typeof renderSim === 'function') renderSim(); }
+  $('connSub').textContent = '연결을 해제했습니다 — [연결]을 누르면 다시 연결합니다';
+  log('연결을 해제했습니다.'); toast('연결을 해제했습니다');
+}
 $('btnConnect').onclick = async () => {
+  if (isConnected) { doDisconnect(); return; }
   BT.tok++; // 자동 연결 시도 중단
   const saved = BT.load();
   if (saved && navigator.bluetooth?.getDevices && !$('simOn').checked) {
