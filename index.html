@@ -958,7 +958,9 @@ class Elm327 {
   async connect(dev) {
     // 기억한 어댑터가 있으면 그 기기만 목록에 보이게 (한 번 누르면 연결)
     const saved = BT.load(), opt = { optionalServices: KNOWN.map(k => k[0]) };
-    this.device = dev || await navigator.bluetooth.requestDevice(saved?.name && !BT.pickOther ? { ...opt, filters: [{ name: saved.name }] } : { ...opt, acceptAllDevices: true });
+    // 기억한 어댑터 이름 + OBD 어댑터가 흔히 쓰는 서비스로 찾음 (이름만으로 찾으면 목록이 비는 경우가 있음)
+    const filters = [{ name: saved?.name }, { namePrefix: (saved?.name || '').slice(0, 4) }, { services: [0xfff0] }, { services: [0xffe0] }, { services: [0x18f0] }].filter(f => f.name || f.namePrefix || f.services);
+    this.device = dev || await navigator.bluetooth.requestDevice(saved?.name && !BT.pickOther ? { ...opt, filters } : { ...opt, acceptAllDevices: true });
     BT.pickOther = false;
     this.device.addEventListener('gattserverdisconnected', () => {
       if (elm !== this) return;
@@ -1309,6 +1311,7 @@ async function doConnect(dev) {
     return true;
   } catch (e) {
     log('연결 실패: ' + e.message);
+    if (/cancel/i.test(e.message) && BT.load()) toast('목록에 어댑터가 안 보이면: 키 ON 확인 → Car Scanner 종료 → [어댑터 바꾸기]로 전체 목록에서 고르세요', 6000);
     if (elm) elm.closing = true;
     setConnected(false);
     return false;
@@ -1352,7 +1355,23 @@ function renderBtHint() {
   $('btnOther').hidden = !saved || $('simOn').checked;
   if (saved) $('btnOther').textContent = `어댑터 바꾸기 (현재: ${saved.name || '이름 없음'})`;
 }
-$('btnConnect').onclick = () => { BT.tok++; doConnect(); };
+// [연결]: 기억한 어댑터가 있으면 기기 선택 창 없이 바로 연결 → 안 되면 선택 창
+$('btnConnect').onclick = async () => {
+  BT.tok++; // 자동 연결 시도 중단
+  const saved = BT.load();
+  if (saved && navigator.bluetooth?.getDevices && !$('simOn').checked) {
+    try {
+      const d = (await navigator.bluetooth.getDevices()).find(x => x.id === saved.id) || null;
+      if (d) {
+        try { if (d.gatt.connected) d.gatt.disconnect(); } catch (e) {} // 백그라운드 연결이 잡고 있으면 풀기
+        $('connSub').textContent = `${saved.name || '어댑터'}에 바로 연결 중…`;
+        if (await withTimeout(doConnect(d), 15000, '응답 없음').catch(() => false)) return;
+        log('바로 연결 실패 — 기기 선택 창으로 다시 찾습니다');
+      }
+    } catch (e) {}
+  }
+  doConnect();
+};
 $('btnOther').onclick = () => { BT.tok++; BT.pickOther = true; doConnect(); };
 
 $('btnDtc').onclick = async () => {
