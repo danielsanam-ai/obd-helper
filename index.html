@@ -701,12 +701,19 @@
     <div id="hist" class="hint">저장된 기록이 없습니다.</div>
   </div>
   <div class="card">
+    <h2><svg><use href="#t-export"/></svg>분석용 전체 내보내기</h2>
+    <div class="hint" style="margin-bottom:10px">모든 기록(주행 기록 전체 값 포함)·차량 정보·정비 이력·검진 기록·증상·통신 기록을 파일 하나로 만듭니다. 공유 화면에서 <b>Claude</b>나 카카오톡 "나와의 채팅"을 골라 보내 주시면 분석해 드립니다.</div>
+    <button class="btn primary" id="btnBackup" style="width:100%;padding:14px"><svg><use href="#t-export"/></svg>전체 기록 파일로 내보내기</button>
+    <div class="hint" id="backupInfo" style="text-align:center;margin-top:8px"></div>
+  </div>
+  <div class="card">
     <details>
       <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
       <div id="log"></div>
     </details>
   </div>
-  <div class="card">
+  <details class="card"><summary class="hint" style="cursor:pointer">고급: GitHub 자동 업로드 (토큰 필요)</summary>
+  <div style="margin-top:10px">
     <h2><svg><use href="#t-export"/></svg>웹 저장소 업로드<span class="act"><label class="switch"><input type="checkbox" id="upAuto">자동</label></span></h2>
     <div class="upst" id="upStatus">설정 전 — 아래에 저장소와 토큰을 넣어 주세요</div>
     <details id="upSet"><summary class="hint" style="cursor:pointer;padding:6px 0">설정 열기</summary>
@@ -716,7 +723,7 @@
       <div class="hint" style="margin-top:8px">비공개 저장소를 만들고, 그 저장소 하나에만 Contents 읽기·쓰기 권한이 있는 토큰을 넣으세요.</div>
     </details>
     <button class="btn" id="upNow" style="width:100%;margin-top:8px"><svg><use href="#i-refresh"/></svg>지금 모두 올리기</button>
-  </div>
+  </div></details>
 
   </div>
 </div>
@@ -2916,6 +2923,28 @@ $('upTest').onclick = async () => {
   } catch (e) { toast('연결 실패: ' + e.message, 4000); }
 };
 $('upNow').onclick = () => uploadAll(true);
+// 분석용 전체 내보내기 (토큰 없이: 파일 하나로 공유)
+function backupData() {
+  return {
+    app: APP_VER, exported: new Date().toISOString(), ua: navigator.userAgent,
+    car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []),
+    symptoms: LS.get(SYM_KEY, {}), accel: LS.get('obd_accel_v1', []), favorites: Fav.get(), dashboard: LS.get('obd_dash_v1', null),
+    adapter: BT.load()?.name || null, sessions: Store.load(), commLog: $('log').textContent,
+  };
+}
+$('btnBackup').onclick = async () => {
+  const z = n => String(n).padStart(2, '0'), d = new Date();
+  const name = `obd-all-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`;
+  const text = JSON.stringify(backupData());
+  const file = new File([text], name, { type: 'application/json' });
+  $('backupInfo').textContent = `${name} · ${(text.length / 1024).toFixed(0)} KB · 기록 ${Store.load().length}개`;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); log('전체 기록 공유: ' + name); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('다운로드 폴더에 저장했습니다 — 이 파일을 Claude 대화에 첨부해 주세요', 4000);
+};
 // 시뮬레이터: 켜면 바로 가상 차량에 연결, 끄면 연결 해제
 function renderSim() {
   const on = $('simOn').checked, sc = $('simSc').value;
