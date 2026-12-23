@@ -281,7 +281,12 @@
   .mt .mbar { height:5px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:7px; overflow:hidden; } .mt .mbar i { display:block; height:100%; border-radius:3px; }
   .mform { padding:4px 0 12px; } .mform .hint { margin-bottom:8px; }
   .fld select { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 11px; font-size:15px; }
-  #svcForm { background:var(--card2); border-radius:12px; padding:12px; margin-bottom:10px; }
+  #svcForm, #fuelForm { background:var(--card2); border-radius:12px; padding:12px; margin-bottom:10px; }
+  #fuelForm .fld input { background:var(--bg); }
+  .wide.fuel { background:linear-gradient(135deg,#047857,#10b981); }
+  .chk { display:flex; align-items:center; gap:8px; font-size:13.5px; margin:4px 0 10px; } .chk input { width:20px; height:20px; }
+  .dlog { font-size:13px; } .dlog .r { display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); } .dlog .r b { font-family:ui-monospace,monospace; } .dlog .r span { color:var(--muted); }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; margin-left:4px; background:rgba(255,255,255,.1); }
   #svcForm .fld input, #svcForm .fld select { background:var(--bg); }
   .svc { display:flex; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
   .svc:last-child { border-bottom:0; }
@@ -412,6 +417,7 @@
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 13l3-5"/><path d="M5 18a8 8 0 1 1 14 0"/></symbol>
   <symbol id="i-load" viewBox="0 0 24 24"><path d="M4 20h16M7 16V10M12 16V6M17 16v-4"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M4 10h11M15 8l3 2v8a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
@@ -464,6 +470,7 @@
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
   <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
+  <button class="wide fuel" id="goFuel" style="width:100%;margin-top:10px;padding:10px 12px"><span class="ic" style="width:36px;height:36px"><svg><use href="#i-fuel"/></svg></span><span style="flex:1">주유했음<small id="fuelSub">주유한 뒤 누르세요 — 지금 시각으로 기록합니다</small></span></button>
 
   <div class="sec-title">진단 기능</div>
   <div class="tiles">
@@ -499,6 +506,21 @@
     <h2><svg><use href="#i-file"/></svg>메모<span class="act"><button class="btn primary" id="btnCarSave"><svg><use href="#i-ok"/></svg>저장</button></span></h2>
     <label class="fld"><span>부품번호, 증상, 정비소 연락처 등</span><textarea id="cMemo"></textarea></label>
     <div class="hint">이 휴대폰의 브라우저에만 저장됩니다. 리포트를 내보내면 차량 정보도 함께 들어갑니다.</div>
+  </div>
+
+  <div class="card" id="fuelCard">
+    <h2><svg><use href="#i-fuel"/></svg>주유 기록<span class="act"><button class="btn" id="fuelAdd"><svg><use href="#i-file"/></svg>지난 주유 추가</button></span></h2>
+    <div class="hint" style="margin-bottom:8px">주유 직후 며칠 동안만 생기는 증상(연료 농후 등)을 찾는 데 씁니다. 홈의 [주유했음]을 누르면 지금 시각으로 들어갑니다.</div>
+    <div id="fuelForm" hidden>
+      <div class="two">
+        <label class="fld"><span>날짜·시각</span><input type="datetime-local" id="fTime"></label>
+        <label class="fld"><span>주행거리 (km)</span><input id="fKm" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <label class="fld"><span>넣은 양 (L, 몰라도 됨)</span><input id="fLit" inputmode="decimal" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="fOver">자동으로 멈춘 뒤 더 넣음</label>
+      <div class="two"><button class="btn" id="fuelCancel">취소</button><button class="btn primary" id="fuelSave">저장</button></div>
+    </div>
+    <div id="fuelList"></div>
   </div>
 
   <div class="card">
@@ -658,6 +680,11 @@
     <div class="empty" id="dtcEmpty"><svg><use href="#i-engine"/></svg>[읽기]를 누르면 확정·대기·영구 코드를<br>설명과 함께 보여 줍니다.</div>
     <button class="btn danger" data-proxy="btnClear" style="width:100%;margin-top:12px"><svg><use href="#i-trash"/></svg>고장코드 삭제</button>
     <div class="hint" style="margin-top:6px;text-align:center">시동 OFF · 키 ON 상태에서 누르세요. 영구 코드는 지워지지 않습니다.</div>
+  </div>
+  <div class="card">
+    <h2><svg><use href="#i-clock"/></svg>고장코드 이력</h2>
+    <div class="hint" style="margin-bottom:6px">읽기·검진·전체 스캔·삭제 때마다, 그리고 주행 기록 중에는 1분마다 확인해 쌓습니다. 한 번이라도 나온 코드는 여기 남습니다.</div>
+    <div id="dtcLog"></div>
   </div>
   <div class="card">
     <h2><svg><use href="#i-check"/></svg>차량 자체 점검<span class="act"><button class="btn" data-proxy="btnMon"><svg><use href="#i-refresh"/></svg>확인</button></span></h2>
@@ -1267,6 +1294,49 @@ function setReport(key, value) {
   saveSession();
 }
 
+// ---------- 고장코드 이력: 읽을 때마다 쌓고 덮어쓰지 않는다 ----------
+const DTC_LOG_KEY = 'obd_dtc_log_v1';
+const DTC_SRC = { read: '읽기', health: '검진', scan: '전체 스캔', clear: '삭제', drive: '주행 중 자동 확인' };
+function logDtc(src, rec) {
+  const L = LS.get(DTC_LOG_KEY, []);
+  const arr = k => (rec[k] || []).slice();
+  const e = { time: rec.time || new Date().toISOString(), src, mil: rec.mil ?? null, conf: arr('확정'), pend: arr('대기 중'), perm: arr('영구') };
+  if (src === 'drive') delete e.perm; // 주행 중에는 확정·대기만 확인
+  const seen = new Set(L.flatMap(x => [...x.conf, ...x.pend, ...(x.perm || [])]));
+  const fresh = [...new Set([...e.conf, ...e.pend, ...(e.perm || [])])].filter(c => !seen.has(c));
+  const key = x => [x.conf, x.pend].map(a => a.slice().sort().join('|')).join('/');
+  const last = L[L.length - 1];
+  if (src !== 'clear' && last && last.src !== 'clear' && key(last) === key(e) && !fresh.length) {
+    last.until = e.time; last.n = (last.n || 1) + 1; // 같은 상태가 이어지면 마지막 확인 시각만 갱신
+    if (e.perm) last.perm = e.perm;
+  } else L.push(e);
+  if (L.length > 600) L.splice(0, L.length - 600);
+  LS.set(DTC_LOG_KEY, L);
+  renderDtcLog();
+  return fresh;
+}
+function dtcSummary() {
+  const L = LS.get(DTC_LOG_KEY, []), m = new Map();
+  for (const e of L) {
+    if (e.src === 'clear') continue;
+    for (const [k, lv] of [['conf', 3], ['pend', 2], ['perm', 1]]) for (const c of e[k] || []) {
+      const r = m.get(c) || { code: c, first: e.time, last: e.time, lv: 0, n: 0 };
+      r.last = e.until || e.time; r.lv = Math.max(r.lv, lv); r.n++; m.set(c, r);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.last.localeCompare(a.last));
+}
+function renderDtcLog() {
+  const box = document.getElementById('dtcLog'); if (!box) return;
+  const L = LS.get(DTC_LOG_KEY, []), S = dtcSummary();
+  if (!L.length) { box.innerHTML = `<div class="empty">${icon('clock')}아직 이력이 없습니다. 고장코드를 읽으면 쌓이기 시작합니다.</div>`; return; }
+  const lvTxt = ['', '영구', '대기', '확정'], lvCol = ['', 'var(--info)', 'var(--warn)', 'var(--bad)'];
+  const codesTxt = e => [['확정', e.conf], ['대기', e.pend], ['영구', e.perm]].filter(([, a]) => a && a.length).map(([k, a]) => `${k} ${a.join(', ')}`).join(' / ') || '코드 없음';
+  box.innerHTML = '<div class="dlog">' + (S.length ? S.map(r => `<div class="r"><b style="color:${lvCol[r.lv]}">${r.code}</b><div style="flex:1">${DTC_DESC[r.code] || ''}<br><span>처음 ${fmtTime(r.first)} · 마지막 ${fmtTime(r.last)} · 가장 심한 상태 ${lvTxt[r.lv]}</span></div></div>`).join('') : '<div class="hint">지금까지 나온 코드 없음</div>') +
+    '<details style="margin-top:8px"><summary class="hint">확인한 순서대로 보기 (' + L.length + '건)</summary>' +
+    L.slice().reverse().slice(0, 60).map(e => `<div class="r"><span style="width:118px;flex:none">${fmtTime(e.time)}</span><div style="flex:1">${e.src === 'clear' ? '<b style="color:var(--warn)">코드 삭제</b>' + (e.conf.length + e.pend.length ? ' — 지우기 전: ' + codesTxt(e) : '') : codesTxt(e)}<span class="tag">${DTC_SRC[e.src] || e.src}</span>${e.n > 1 ? `<span class="tag">같은 상태 ${e.n}회 · ~${fmtTime(e.until)}</span>` : ''}</div></div>`).join('') + '</details></div>';
+}
+
 let isConnected = false;
 function setConnected(on) {
   isConnected = on;
@@ -1417,15 +1487,20 @@ $('btnDtc').onclick = async () => {
       log(`[${label}] ${codes.join(', ') || '없음'}`);
     }
     setReport('dtc', dtcRec);
+    const nw = logDtc('read', dtcRec);
+    if (nw.length) toast('새 고장코드: ' + nw.join(', ') + ' — 고장코드 이력에 남겼습니다', 4000);
   } catch (e) { box.innerHTML = ''; log('읽기 실패: ' + e.message); }
 };
 
 $('btnClear').onclick = async () => {
   if (!confirm('시동 OFF, 키 ON 상태에서 하세요.\n프리즈 프레임과 모니터 결과도 지워집니다.\n영구 코드는 지워지지 않습니다.\n\n삭제할까요?')) return;
   try {
+    const before = {};
+    for (const [m, k] of [['03', '확정'], ['07', '대기 중']]) { try { before[k] = OBD.dtcs(await elm.send(m, 5000), m, isCan); } catch (e) { before[k] = []; } }
     const r = await elm.send('04', 6000);
     log(/44/.test(r) ? '고장코드를 삭제했습니다.' : '삭제 응답: ' + r);
     if (/44/.test(r)) {
+      logDtc('clear', before);
       toast('고장코드를 삭제했습니다. 다시 읽어 확인합니다.', 3000);
       await sleep(1500);
       await $('btnDtc').onclick();
@@ -1603,7 +1678,7 @@ async function startRecording() {
   $('btnMark').onclick = () => { markSymptom(); };
   log('주행 기록을 시작했습니다.');
   const t0 = Date.now();
-  let lastSave = Date.now();
+  let lastSave = Date.now(), lastDtc = Date.now() - 45000; // 시작 15초 뒤 첫 확인, 이후 1분마다
   while (recording) {
     const row = [((Date.now() - t0) / 1000).toFixed(1)];
     for (const [pid, key, , calc] of REC_PIDS) {
@@ -1624,6 +1699,20 @@ async function startRecording() {
     if (Dash.on) $('dState').innerHTML = `<b style="color:#fca5a5">● 주행 기록 중</b> · ${dr.rows.length}개 · ${Math.round((Date.now() - t0) / 1000)}초 · 증상 ${dr.marks.length}회`;
     if (dr.rows.length >= MAX_ROWS) { log('기록 한도에 도달해 멈춥니다.'); stopRecording(); break; }
     if (Date.now() - lastSave > 15000) { saveSession(); lastSave = Date.now(); } // 15초마다 저장
+    if (Date.now() - lastDtc > 60000) { // 주행 중 고장코드 확인 (잠깐 생겼다 사라지는 대기 코드도 잡기)
+      lastDtc = Date.now();
+      try {
+        const rec = {};
+        for (const [m, k] of [['03', '확정'], ['07', '대기 중']]) rec[k] = OBD.dtcs(await elm.send(m, 4000), m, isCan);
+        const nw = logDtc('drive', rec);
+        if (nw.length) {
+          (dr.dtc = dr.dtc || []).push({ i: dr.rows.length, t: row[0], codes: nw });
+          toast('새 고장코드 감지: ' + nw.join(', ') + ' — 주행 기록에 표시했습니다', 5000);
+          try { navigator.vibrate?.([200, 100, 200]); } catch (e) {}
+          log('주행 중 새 고장코드: ' + nw.join(', '));
+        }
+      } catch (e) { if (!recording) break; }
+    }
   }
 }
 
@@ -1700,7 +1789,10 @@ function buildCsv(s) {
   const head = ['경과(초)', ...REC_PIDS.map(p => p[2]), '증상표시'];
   const marks = new Set(dr.marks);
   const lines = dr.rows.map((r, i) => [...r, marks.has(i + 1) ? '1' : ''].join(','));
-  return '\uFEFF' + `# 시작 ${fmtTime(dr.start)}\n` + head.join(',') + '\n' + lines.join('\n');
+  const fl = fuelBefore(dr.start), extra = [];
+  if (fl) extra.push(`# 마지막 주유 ${fmtTime(fl.t)} (시작 ${fuelAgoText(dr.start, fl)} 전)${fl.over ? ' · 자동 멈춘 뒤 더 넣음' : ''}`);
+  for (const d of dr.dtc || []) extra.push(`# 고장코드 감지 ${d.t}초: ${d.codes.join(', ')}`);
+  return '\uFEFF' + `# 시작 ${fmtTime(dr.start)}\n` + extra.map(x => x + '\n').join('') + head.join(',') + '\n' + lines.join('\n');
 }
 
 // 내보내기 창: 내용을 보여 주고 [복사] [공유] [파일 저장] 중 고르게 한다
@@ -1767,6 +1859,10 @@ function buildReport(src) {
     L.push('', '[정비 이력] (최근 15건)');
     for (const e of svc.slice(0, 15)) L.push(`${(e.date || '').replace(/-/g, '.')}${e.km ? ' · ' + e.km.toLocaleString() + ' km' : ''} · ${svcName(e)}${e.item !== 'other' && e.part ? ' (' + e.part + ')' : ''}${e.cost ? ' · ' + Number(e.cost).toLocaleString() + '원' : ''}${e.shop ? ' · ' + e.shop : ''}${e.memo ? ' · ' + e.memo : ''}`);
   }
+  const fuels = LS.get(FUEL_KEY, []);
+  if (fuels.length) { L.push('', '[주유 기록] (최근 6건)'); for (const f of fuels.slice(0, 6)) L.push(`${fmtTime(f.t)}${f.km ? ' · ' + f.km.toLocaleString() + ' km' : ''}${f.lit ? ' · ' + f.lit + ' L' : ''}${f.over ? ' · 자동 멈춘 뒤 더 넣음' : ''}`); }
+  const dsum = dtcSummary();
+  if (dsum.length) { L.push('', '[고장코드 이력] (지금까지 나온 코드)'); const lv = ['', '영구', '대기', '확정']; for (const r of dsum) L.push(`${r.code} · 처음 ${fmtTime(r.first)} · 마지막 ${fmtTime(r.last)} · 가장 심한 상태 ${lv[r.lv]}${DTC_DESC[r.code] ? ' · ' + DTC_DESC[r.code] : ''}`); }
   if (report.adapter) {
     const a = report.adapter;
     L.push('', '[어댑터]', `${a.name || ''} · 프로토콜 ${a.protocol}${a.can ? ' (CAN)' : ''} · 배터리 ${a.battery}`);
@@ -2196,6 +2292,7 @@ async function healthCheck(progress) {
     try { codes[k] = OBD.dtcs(await elm.send(m, 5000), m, isCan); } catch (e) { codes[k] = []; }
   }
   snap.codes = codes;
+  logDtc('health', { ...codes, time: snap.time });
   const conf = codes['확정'], pend = codes['대기 중'].filter(c => !conf.includes(c)), perm = codes['영구'].filter(c => !conf.includes(c) && !pend.includes(c));
   for (const c of conf) add('dtc', 3, `확정 고장코드 ${c}`, DTC_DESC[c] || '', '원인을 수리한 뒤 코드를 지우고 다시 확인하세요');
   for (const c of pend) add('dtc', 2, `대기 중 고장코드 ${c}`, DTC_DESC[c] || '', '다음 주행에서 다시 감지되면 확정 코드가 됩니다');
@@ -2526,6 +2623,62 @@ $('svcList').addEventListener('click', ev => {
 });
 renderService();
 
+// ---------- 주유 기록 ----------
+const FUEL_KEY = 'obd_fuel_v1';
+const localDT = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+function fuelBefore(t) { const ts = new Date(t).getTime(); return LS.get(FUEL_KEY, []).find(f => new Date(f.t).getTime() <= ts) || null; }
+function fuelAgoText(t, f) {
+  const h = (new Date(t) - new Date(f.t)) / 3600e3;
+  return h < 1 ? Math.max(1, Math.round(h * 60)) + '분' : h < 48 ? h.toFixed(h < 10 ? 1 : 0) + '시간' : (h / 24).toFixed(1) + '일';
+}
+function addFuel(f) {
+  const L = LS.get(FUEL_KEY, []);
+  L.push({ id: Date.now().toString(36), ...f });
+  L.sort((a, b) => b.t.localeCompare(a.t));
+  LS.set(FUEL_KEY, L);
+  const c = Car.load(); if (f.km && f.km > (Number(c.km) || 0)) { c.km = String(f.km); Car.save(c); }
+  renderFuel();
+}
+function renderFuel() {
+  const L = LS.get(FUEL_KEY, []);
+  const last = L[0];
+  $('fuelSub').textContent = last ? `마지막 주유 ${new Date(last.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} (${fuelAgoText(new Date(), last)} 전)` : '주유한 뒤 누르세요 — 지금 시각으로 기록합니다';
+  $('fuelList').innerHTML = L.length ? L.map(f => `<div class="svc">
+      <div class="d"><b>${new Date(f.t).toLocaleDateString('ko-KR')}</b>${new Date(f.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
+      <div class="c"><b>주유${f.lit ? ' ' + f.lit + ' L' : ''}</b><span>${[f.km && f.km.toLocaleString() + ' km', fuelAgoText(new Date(), f) + ' 전'].filter(Boolean).join(' · ')}</span>
+        <label class="chk" style="margin:4px 0 0"><input type="checkbox" data-fuel-over="${f.id}" ${f.over ? 'checked' : ''}>자동으로 멈춘 뒤 더 넣음</label></div>
+      <button class="del" data-fuel-del="${f.id}">삭제</button></div>`).join('')
+    : `<div class="empty">${icon('fuel')}주유 기록이 없습니다.<br>홈의 [주유했음]을 누르거나 [지난 주유 추가]로 넣으세요.</div>`;
+}
+$('goFuel').onclick = () => {
+  const last = LS.get(FUEL_KEY, [])[0];
+  if (last && Date.now() - new Date(last.t) < 30 * 60e3) { toast('30분 안에 이미 주유를 기록했습니다 — 내 차 정보에서 고칠 수 있습니다', 3000); return; }
+  addFuel({ t: new Date().toISOString(), km: Number(Car.load().km) || null, over: false });
+  try { navigator.vibrate?.(80); } catch (e) {}
+  toast('주유를 기록했습니다. 자동으로 멈춘 뒤 더 넣었다면 [내 차 정보 → 주유 기록]에서 표시해 주세요', 4500);
+};
+$('fuelAdd').onclick = () => {
+  $('fuelForm').hidden = false; $('fTime').value = localDT(new Date()); $('fKm').value = Car.load().km || ''; $('fLit').value = ''; $('fOver').checked = false;
+  $('fuelForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('fuelCancel').onclick = () => ($('fuelForm').hidden = true);
+$('fuelSave').onclick = () => {
+  if (!$('fTime').value) { toast('날짜·시각을 입력하세요'); return; }
+  addFuel({ t: new Date($('fTime').value).toISOString(), km: Number($('fKm').value.replace(/\D/g, '')) || null, lit: parseFloat($('fLit').value) || null, over: $('fOver').checked });
+  $('fuelForm').hidden = true; toast('주유 기록을 저장했습니다');
+};
+$('fuelList').addEventListener('click', ev => {
+  const d = ev.target.closest('[data-fuel-del]');
+  if (d && confirm('이 주유 기록을 지울까요?')) { LS.set(FUEL_KEY, LS.get(FUEL_KEY, []).filter(f => f.id !== d.dataset.fuelDel)); renderFuel(); }
+});
+$('fuelList').addEventListener('change', ev => {
+  const o = ev.target.closest('[data-fuel-over]'); if (!o) return;
+  LS.set(FUEL_KEY, LS.get(FUEL_KEY, []).map(f => f.id === o.dataset.fuelOver ? { ...f, over: o.checked } : f));
+});
+renderFuel();
+setInterval(renderFuel, 60000);
+renderDtcLog();
+
 // ---------- 내 차 등록 (처음 한 번, 단계별) ----------
 const MAKERS = ['현대', '기아', '제네시스', '쉐보레(한국GM)', '르노코리아', 'KG모빌리티(쌍용)', '폭스바겐', '아우디', 'BMW', '메르세데스-벤츠', '볼보', '포르쉐', '미니', '토요타', '렉서스', '혼다', '닛산', '포드', '지프', '테슬라', '푸조', '기타'];
 const VIN_MAKER = { WVW: '폭스바겐', WV1: '폭스바겐', WV2: '폭스바겐', '1VW': '폭스바겐', '3VW': '폭스바겐', WAU: '아우디', WBA: 'BMW', WDD: '메르세데스-벤츠', WDB: '메르세데스-벤츠', WP0: '포르쉐', VF3: '푸조', KMH: '현대', KNA: '기아', KNM: '르노코리아', KPT: 'KG모빌리티(쌍용)', KL1: '쉐보레(한국GM)', JTD: '토요타', JHM: '혼다', '5YJ': '테슬라', YV1: '볼보' };
@@ -2770,6 +2923,10 @@ async function scanAll(progress) {
     if (!Live.sup.has(p[0])) continue;
     try { const d = OBD.pid(await q('01' + p[0], 2000), p[0]); if (d && d.length) R.live.push([p[2], p[1], fmtPid(p, d)]); } catch (e) {}
   }
+  const all = { time: R.time, '확정': [], '대기 중': [], '영구': [] };
+  for (const c of Object.values(R.codes)) for (const k of ['확정', '대기 중', '영구']) all[k].push(...c[k].filter(x => !all[k].includes(x)));
+  const nw = logDtc('scan', all);
+  if (nw.length) R.notes.push('새로 나온 고장코드: ' + nw.join(', '));
   return R;
 }
 
@@ -2837,7 +2994,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-17';
+const APP_VER = '2026-12-23';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -2929,7 +3086,7 @@ function backupData() {
     app: APP_VER, exported: new Date().toISOString(), ua: navigator.userAgent,
     car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []),
     symptoms: LS.get(SYM_KEY, {}), accel: LS.get('obd_accel_v1', []), favorites: Fav.get(), dashboard: LS.get('obd_dash_v1', null),
-    adapter: BT.load()?.name || null, sessions: Store.load(), commLog: $('log').textContent,
+    adapter: BT.load()?.name || null, fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), sessions: Store.load(), commLog: $('log').textContent,
   };
 }
 $('btnBackup').onclick = async () => {
@@ -3179,6 +3336,8 @@ function anaCollect() {
     if (s.scan) { const all = { conf: [], pend: [], perm: [] }; for (const c of Object.values(s.scan.codes)) { all.conf.push(...c['확정']); all.pend.push(...c['대기 중']); all.perm.push(...c['영구']); } reads.push({ time: s.scan.time, ...all }); }
   }
   for (const h of hist) if (h.codes) reads.push({ time: h.time, conf: h.codes['확정'] || [], pend: h.codes['대기 중'] || [], perm: h.codes['영구'] || [] });
+  for (const e of LS.get(DTC_LOG_KEY, [])) if (e.src !== 'clear') reads.push({ time: e.time, conf: e.conf, pend: e.pend, perm: e.perm || [] });
+  { const seenK = new Set(); for (let i = reads.length - 1; i >= 0; i--) { const r = reads[i], k = r.time.slice(0, 16) + [r.conf, r.pend].join('/'); if (seenK.has(k)) reads.splice(i, 1); else seenK.add(k); } }
   reads.sort((a, b) => a.time.localeCompare(b.time));
   const lastScan = [...sessions].reverse().find(s => s.scan)?.scan;
   const drives = sessions.filter(s => s.drive?.rows?.length > 5).map(s => s.drive);
@@ -3205,8 +3364,45 @@ function anaMarks(drives) {
   return ev;
 }
 
+// 주행별 연료 보정 요약: 예열 뒤 공회전·저부하 합계 보정, 갑작스러운 농후 시작
+function driveTrim(d) {
+  const ix = k => d.cols.indexOf(k) + 1, I = { v: ix('speed'), rpm: ix('rpm'), tps: ix('tps'), load: ix('load'), st: ix('stft'), lt: ix('ltft'), ect: ix('ect') };
+  if (!I.st || !I.lt || !I.ect) return null;
+  const R = d.rows.map(r => ({ t: +r[0], v: +r[I.v], rpm: +r[I.rpm], tps: +r[I.tps], load: +r[I.load], st: +r[I.st], lt: +r[I.lt], ect: +r[I.ect] })).filter(r => !isNaN(r.st) && !isNaN(r.lt));
+  const warm = R.filter(r => r.ect >= 75 && !(r.st === 0 && r.tps < 15.5 && r.v > 0)); // 감속 연료 차단 제외
+  const low = warm.filter(r => (r.v === 0 && r.rpm < 1000) || (r.v > 0 && r.tps >= 15.5 && r.load < 60));
+  if (low.length < 20) return null;
+  const avg = a => a.reduce((s, r) => s + r.st + r.lt, 0) / a.length;
+  let onset = null;
+  for (let i = 1; i + 30 < R.length; i++) {
+    if (R[i].ect < 75 || R[i - 1].st < -5) continue;
+    if (Math.min(R[i].st, R[i + 1].st, R[i + 2].st) <= -20 && R.slice(i, i + 30).reduce((s, r) => s + r.st, 0) / 30 <= -15) { onset = R[i].t; break; }
+  }
+  return { tot: avg(low), n: low.length, onset };
+}
+function fuelRichPattern(drives) {
+  const out = [], rows = [];
+  for (const d of drives) { const t = driveTrim(d); if (t) rows.push({ d, ...t, fl: fuelBefore(d.start) }); }
+  if (!rows.length) return { lines: out, purge: false };
+  const rich = rows.filter(r => r.tot <= -15), ok = rows.filter(r => r.tot > -10);
+  if (rich.length) out.push(`예열 뒤 연료 농후(합계 보정 −15% 이하) 주행 ${rich.length}개: ${rich.slice(-4).map(r => `${fmtTime(r.d.start).slice(0, -3)} (${r.tot.toFixed(0)}%)`).join(', ')}`);
+  for (const r of rich.filter(r => r.onset != null).slice(-2)) out.push(`${fmtTime(r.d.start).slice(0, -3)} 주행: 시작 ${Math.floor(r.onset / 60)}분 ${Math.round(r.onset % 60)}초째에 단기 보정이 몇 초 만에 −20% 아래로 — 무언가가 갑자기 열린 패턴 (퍼지 밸브 고착)`);
+  const withF = rows.filter(r => r.fl);
+  let purge = false;
+  if (rich.length && !LS.get(FUEL_KEY, []).length) out.push('주유 기록이 없어 주유와의 관계는 아직 모릅니다 — 주유할 때 홈의 [주유했음]을 눌러 두세요');
+  else if (rich.length && withF.length) {
+    const hrs = r => (new Date(r.d.start) - new Date(r.fl.t)) / 3600e3;
+    const rN = rich.filter(r => r.fl && hrs(r) <= 96).length, oF = ok.filter(r => r.fl && hrs(r) > 96).length, oN = ok.filter(r => r.fl && hrs(r) <= 96).length;
+    out.push(`주유와의 관계: 농후 주행 ${rich.length}개 중 ${rN}개가 주유 뒤 4일 안 · 정상 주행 중 주유 뒤 4일 넘은 것 ${oF}개, 4일 안 ${oN}개`);
+    if (rN === rich.length && rN > 0) { purge = true; out.push('→ 캐니스터에 증기가 많을 때(주유 직후)만 농후 — 증발가스 퍼지 밸브(N80)가 열린 채 걸리는 고장 의심. 퍼지 밸브 교체 후 주유 직후 2~3일 기록으로 확인'); }
+    if (rich.some(r => r.fl?.over)) out.push('농후 직전 주유에서 "자동 멈춘 뒤 더 넣음" — 캐니스터에 액체 연료가 들어갔을 수 있음');
+  }
+  return { lines: out, purge };
+}
+
 function analyze() {
   const D = anaCollect(), P = [];
+  const FR = fuelRichPattern(D.drives);
   const lastRead = D.reads[D.reads.length - 1];
   const allCodes = [...new Set(D.reads.flatMap(r => [...r.conf, ...r.pend, ...r.perm]))];
   const H = D.lastHealth, warmHist = D.hist.filter(h => h.running && h.ect >= 75);
@@ -3246,6 +3442,7 @@ function analyze() {
       const plug = D.svc.filter(e => e.item === 'plug').sort((a, b) => (b.km || 0) - (a.km || 0))[0];
       if (plug && D.car.km && D.car.km - (plug.km || 0) > 50000) bump('plug', 15, `점화플러그 교체 후 ${(D.car.km - plug.km).toLocaleString()} km 경과`);
     }
+    if (FR.purge) bump('purge', 40, '주유 직후 며칠만 농후 — 퍼지 밸브 고착 패턴');
     if (fix.length) bump(causes[0].id, 0, `${fmtDate(fix[0].date)}에 관련 정비를 했습니다`);
     // 상태 판정
     let status, stTxt;
@@ -3271,6 +3468,7 @@ function analyze() {
     if (dip) S.push(`${dip}회는 RPM이 600 아래로 떨어짐 — 공회전 제어(스로틀 바디 오염·진공 누설) 의심`);
     if (dec >= n / 2 && !mj && !sw) S.push('감속 중 증상인데 엔진 값은 안정적 — 변속 충격(변속기·ATF·엔진 마운트) 쪽 가능성. 전체 스캔으로 변속기 코드 확인, ATF 교환 이력 확인 권장');
   }
+  S.push(...FR.lines);
   // 추세
   const T = trendWarnings(LS.get(HEALTH_KEY, [])).map(w => `${w.title} → ${w.action}`);
   return { P, S, T, SR: symAnalyze(), n: { sessions: Store.load().length, health: D.hist.length, drives: D.drives.length, marks: M.length } };
