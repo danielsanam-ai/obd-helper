@@ -3046,7 +3046,7 @@ async function uploadAll(manual = false) {
       if (await upFile(`sessions/${d}/${t}-${s.id}.json`, JSON.stringify({ ...meta, session: s }, null, 1), `기록 ${d} ${t}`) === 'ok') n++;
     }
     // 2) 차량 상태 (차량 정보·정비 이력·정비 일정·검진 기록·즐겨찾기)
-    const state = { ...meta, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), favorites: Fav.get(), adapter: BT.load()?.name || null };
+    const state = { ...meta, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
     if (await upFile('state/car.json', JSON.stringify(state, null, 1), '차량 상태') === 'ok') n++;
     // 3) 통신 기록·오류 (앱을 연 때마다 파일 하나)
     const [d, t] = dstr(UP.pageStart);
