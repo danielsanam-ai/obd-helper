@@ -2574,7 +2574,7 @@ function syncMaint(e) {
 }
 function addService(e) {
   const list = LS.get(SVC_KEY, []);
-  list.push({ id: Date.now().toString(36), ...e });
+  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...e });
   list.sort((a, b) => (a.date && b.date ? b.date.localeCompare(a.date) : 0) || (b.km || 0) - (a.km || 0));
   LS.set(SVC_KEY, list);
   syncMaint(e);
@@ -2633,7 +2633,7 @@ function fuelAgoText(t, f) {
 }
 function addFuel(f) {
   const L = LS.get(FUEL_KEY, []);
-  L.push({ id: Date.now().toString(36), ...f });
+  L.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...f });
   L.sort((a, b) => b.t.localeCompare(a.t));
   LS.set(FUEL_KEY, L);
   const c = Car.load(); if (f.km && f.km > (Number(c.km) || 0)) { c.km = String(f.km); Car.save(c); }
@@ -2994,7 +2994,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-23b';
+const APP_VER = '2026-12-24';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3032,6 +3032,29 @@ async function upFile(path, text, msg) {
     throw new Error(`업로드 실패 ${r.status}: ${(await r.text()).slice(0, 120)}`);
   }
 }
+// 저장소의 inbox/inbox.json에 넣어 둔 정비·주유 기록을 앱으로 가져오기 (한 번만 적용)
+const INBOX_DONE = 'obd_inbox_done_v1';
+let inboxAt = 0;
+async function pullInbox(force = false) {
+  if (!force && Date.now() - inboxAt < 600000) return 0;
+  inboxAt = Date.now();
+  const r = await gh('GET', 'inbox/inbox.json');
+  if (r.status === 404) return 0;
+  if (!r.ok) throw new Error('가져오기 실패 ' + r.status);
+  const j = await r.json();
+  const txt = new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  const items = (JSON.parse(txt).items || []), done = LS.get(INBOX_DONE, []);
+  let n = 0;
+  for (const it of items) {
+    if (!it.uid || done.includes(it.uid)) continue;
+    if (it.type === 'service') addService({ date: it.date || null, km: it.km || null, item: it.item || OTHER, part: it.part || '', cost: it.cost || '', shop: it.shop || '', memo: it.memo || '' });
+    else if (it.type === 'fuel' && it.t) addFuel({ t: it.t, km: it.km || null, lit: it.lit || null, over: !!it.over });
+    else continue;
+    done.push(it.uid); n++;
+  }
+  if (n) { LS.set(INBOX_DONE, done); renderService(); renderFuel(); renderHealth(); toast(`정비·주유 기록 ${n}건을 가져왔습니다`, 3500); log(`저장소에서 기록 ${n}건을 가져왔습니다`); }
+  return n;
+}
 const dstr = d => { const z = n => String(n).padStart(2, '0'); d = new Date(d); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`]; };
 async function uploadAll(manual = false) {
   if (!UP.ready()) { if (manual) toast('먼저 저장소와 토큰을 설정하세요'); return; }
@@ -3040,6 +3063,7 @@ async function uploadAll(manual = false) {
   const meta = { app: APP_VER, ua: navigator.userAgent }; // 시각은 넣지 않음 (내용이 같으면 다시 올리지 않게)
   try {
     $('upStatus').textContent = '올리는 중…';
+    try { await pullInbox(manual); } catch (e) { log('기록 가져오기 실패: ' + e.message); }
     // 1) 저장된 기록 (최근 60개)
     for (const s of Store.load().slice(0, 60)) {
       const [d, t] = dstr(s.time);
