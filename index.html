@@ -2532,7 +2532,7 @@ $('btnHealth').onclick = async () => {
   finally { delete b.dataset.busy; b.disabled = false; if (wasAuto) $('autoLive').checked = true; }
 };
 $('hKmSave').onclick = () => {
-  const c = Car.load(); c.km = $('hKm').value.replace(/\D/g, ''); Car.save(c); renderCar(); renderHealth(); renderRegBar(); toast('주행거리를 저장했습니다');
+  const c = Car.load(); c.km = $('hKm').value.replace(/\D/g, ''); c.kmAt = new Date().toISOString(); Car.save(c); renderCar(); renderHealth(); renderRegBar(); toast('주행거리를 저장했습니다');
 };
 $('hMaint').addEventListener('click', e => {
   const b = e.target.closest('[data-mt]'); if (!b) return;
@@ -2578,7 +2578,7 @@ function addService(e) {
   list.sort((a, b) => (a.date && b.date ? b.date.localeCompare(a.date) : 0) || (b.km || 0) - (a.km || 0));
   LS.set(SVC_KEY, list);
   syncMaint(e);
-  const c = Car.load(); if (e.km && e.km > (Number(c.km) || 0)) { c.km = String(e.km); Car.save(c); }
+  const c = Car.load(); if (e.km && e.km > (Number(c.km) || 0)) { c.km = String(e.km); c.kmAt = e.date ? new Date(e.date + 'T12:00').toISOString() : new Date().toISOString(); Car.save(c); }
 }
 function renderService() {
   const list = LS.get(SVC_KEY, []);
@@ -2631,12 +2631,40 @@ function fuelAgoText(t, f) {
   const h = (new Date(t) - new Date(f.t)) / 3600e3;
   return h < 1 ? Math.max(1, Math.round(h * 60)) + '분' : h < 48 ? h.toFixed(h < 10 ? 1 : 0) + '시간' : (h / 24).toFixed(1) + '일';
 }
+// 주행거리 추정: 마지막으로 입력한 km + 그 뒤 기록된 주행의 거리(속도를 시간으로 적분)
+function driveKm(d) {
+  if (!d || !d.rows || d.rows.length < 2) return 0;
+  const si = (d.cols || []).indexOf('speed') + 1; if (si < 1) return 0;
+  let km = 0;
+  for (let i = 1; i < d.rows.length; i++) {
+    const dt = Number(d.rows[i][0]) - Number(d.rows[i - 1][0]), v = Number(d.rows[i][si]);
+    if (dt > 0 && dt < 10 && v >= 0 && v < 260) km += v * dt / 3600;
+  }
+  return km;
+}
+function odoEst() {
+  const c = Car.load(), base = Number(c.km) || 0;
+  if (!base) return null;
+  let at = c.kmAt;
+  if (!at) { // 예전 데이터: 같은 km를 넣은 가장 최근 주유·정비 시각, 없으면 등록 시각
+    const f = LS.get(FUEL_KEY, []).filter(x => Number(x.km) === base).map(x => x.t);
+    const sv = LS.get(SVC_KEY, []).filter(x => Number(x.km) === base && x.date).map(x => new Date(x.date + 'T12:00').toISOString());
+    at = [...f, ...sv].sort().pop() || c.registered || null;
+  }
+  let add = 0, n = 0;
+  for (const s of Store.load()) {
+    const d = s.drive; if (!d || !d.start) continue;
+    if (at && d.start <= at) continue;
+    add += driveKm(d); n++;
+  }
+  return { km: Math.round(base + add), base, add: Math.round(add), n, at };
+}
 function addFuel(f) {
   const L = LS.get(FUEL_KEY, []);
   L.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...f });
   L.sort((a, b) => b.t.localeCompare(a.t));
   LS.set(FUEL_KEY, L);
-  const c = Car.load(); if (f.km && f.km > (Number(c.km) || 0)) { c.km = String(f.km); Car.save(c); }
+  const c = Car.load(); if (f.km && f.km > (Number(c.km) || 0)) { c.km = String(f.km); c.kmAt = f.t; Car.save(c); }
   renderFuel();
 }
 function renderFuel() {
@@ -2645,7 +2673,7 @@ function renderFuel() {
   $('fuelSub').textContent = last ? `마지막 주유 ${new Date(last.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} (${fuelAgoText(new Date(), last)} 전)` : '주유한 뒤 누르세요 — 지금 시각으로 기록합니다';
   $('fuelList').innerHTML = L.length ? L.map(f => `<div class="svc">
       <div class="d"><b>${new Date(f.t).toLocaleDateString('ko-KR')}</b>${new Date(f.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
-      <div class="c"><b>주유${f.lit ? ' ' + f.lit + ' L' : ''}</b><span>${[f.km && f.km.toLocaleString() + ' km', fuelAgoText(new Date(), f) + ' 전'].filter(Boolean).join(' · ')}</span>
+      <div class="c"><b>주유${f.lit ? ' ' + f.lit + ' L' : ''}</b><span>${[f.km && (f.est ? '약 ' : '') + f.km.toLocaleString() + ' km', fuelAgoText(new Date(), f) + ' 전'].filter(Boolean).join(' · ')}</span>
         <label class="chk" style="margin:4px 0 0"><input type="checkbox" data-fuel-over="${f.id}" ${f.over ? 'checked' : ''}>자동으로 멈춘 뒤 더 넣음</label></div>
       <button class="del" data-fuel-del="${f.id}">삭제</button></div>`).join('')
     : `<div class="empty">${icon('fuel')}주유 기록이 없습니다.<br>홈의 [주유했음]을 누르거나 [지난 주유 추가]로 넣으세요.</div>`;
@@ -2653,12 +2681,13 @@ function renderFuel() {
 $('goFuel').onclick = () => {
   const last = LS.get(FUEL_KEY, [])[0];
   if (last && Date.now() - new Date(last.t) < 30 * 60e3) { toast('30분 안에 이미 주유를 기록했습니다 — 내 차 정보에서 고칠 수 있습니다', 3000); return; }
-  addFuel({ t: new Date().toISOString(), km: Number(Car.load().km) || null, over: false });
+  const o = odoEst();
+  addFuel({ t: new Date().toISOString(), km: o ? o.km : null, est: !!(o && o.add), over: false });
   try { navigator.vibrate?.(80); } catch (e) {}
-  toast('주유를 기록했습니다. 자동으로 멈춘 뒤 더 넣었다면 [내 차 정보 → 주유 기록]에서 표시해 주세요', 4500);
+  toast(`주유를 기록했습니다${o ? ` · 주행거리 약 ${o.km.toLocaleString()} km` + (o.add ? ` (마지막 입력 ${o.base.toLocaleString()} km + 기록된 주행 ${o.add} km)` : '') : ''}. 다르면 [내 차 정보 → 주유 기록]에서 고칠 수 있습니다`, 6000);
 };
 $('fuelAdd').onclick = () => {
-  $('fuelForm').hidden = false; $('fTime').value = localDT(new Date()); $('fKm').value = Car.load().km || ''; $('fLit').value = ''; $('fOver').checked = false;
+  $('fuelForm').hidden = false; $('fTime').value = localDT(new Date()); $('fKm').value = odoEst()?.km || Car.load().km || ''; $('fLit').value = ''; $('fOver').checked = false;
   $('fuelForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 $('fuelCancel').onclick = () => ($('fuelForm').hidden = true);
@@ -2994,7 +3023,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-24';
+const APP_VER = '2026-12-26';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
