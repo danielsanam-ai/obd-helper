@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OBD 진단 도우미 · 관리자</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f141c; --card:#171e29; --line:#2a3342; --text:#e7ecf3; --sub:#93a0b4; --accent:#3b82f6; --bad:#ef4444; --ok:#22c55e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--sub); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  button { background: #253044; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--sub); font-weight: 600; }
+  tr.user { cursor: pointer; } tr.user:hover { background: #1d2635; }
+  .tag { display:inline-block; padding: 1px 8px; border-radius: 10px; background:#253044; font-size: 12px; margin-right: 4px; }
+  .bad { color: var(--bad); } .ok { color: var(--ok); }
+  .row { display:flex; gap:8px; flex-wrap: wrap; align-items:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OBD 진단 도우미 · 관리자</h1>
+  <div class="sub">"관리자에게 분석 도움 받기"에 동의한 회원의 기록만 보입니다.</div>
+  <div class="card" id="login" hidden>
+    <p>관리자 Google 계정으로 로그인하세요.</p>
+    <button class="primary" id="btnLogin">Google 계정으로 로그인</button>
+  </div>
+  <div id="main" hidden>
+    <div class="card row" style="justify-content:space-between"><span id="me"></span><button id="btnOut">로그아웃</button></div>
+    <div class="card"><h3 style="margin-top:0">회원 (동의자) <span class="sub" id="cnt"></span></h3>
+      <table><thead><tr><th>이름 / 이메일</th><th>차량</th><th>최근 접속</th><th>가입</th></tr></thead><tbody id="users"></tbody></table>
+    </div>
+    <div class="card" id="detail" hidden></div>
+  </div>
+  <div class="card bad" id="msg" hidden></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// index.html 의 CLOUD 값과 같게 넣으세요 (공개용 값)
+const CLOUD = { url: '', anonKey: '', bucket: 'logs' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+const say = m => { $('msg').hidden = !m; $('msg').textContent = m || ''; };
+if (!CLOUD.url) { say('설정 전입니다: admin.html 의 CLOUD 값을 넣어 주세요.'); throw new Error('no config'); }
+const sb = createClient(CLOUD.url, CLOUD.anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+
+async function gunzip(blob, path) {
+  if (!path.endsWith('.gz')) return blob.text();
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  const user = data.session?.user;
+  if (location.search.includes('code=')) history.replaceState(null, '', location.pathname);
+  $('login').hidden = !!user; $('main').hidden = !user;
+  if (!user) return;
+  $('me').textContent = user.email;
+  const { data: adm } = await sb.rpc('is_admin');
+  if (!adm) { say('이 계정은 관리자로 등록되어 있지 않습니다. docs/supabase-setup.sql 맨 아래 관리자 등록 줄을 실행하세요.'); return; }
+  say('');
+  const { data: users, error } = await sb.from('profiles').select('*').eq('share_admin', true).order('last_seen', { ascending: false, nullsFirst: false });
+  if (error) { say(error.message); return; }
+  $('cnt').textContent = `${users.length}명`;
+  $('users').innerHTML = users.map(u => `<tr class="user" data-id="${u.id}"><td><b>${esc(u.name || '-')}</b><br><span class="sub">${esc(u.email)}</span></td><td>${esc(u.car?.name || '-')}${u.car?.year ? ' · ' + esc(u.car.year) : ''}${u.car?.km ? '<br><span class="sub">' + Number(u.car.km).toLocaleString() + ' km</span>' : ''}</td><td>${fmt(u.last_seen)}</td><td>${fmt(u.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">아직 동의한 회원이 없습니다</td></tr>';
+  document.querySelectorAll('tr.user').forEach(tr => tr.onclick = () => showUser(users.find(u => u.id === tr.dataset.id)));
+}
+
+async function showUser(u) {
+  const box = $('detail'); box.hidden = false; box.innerHTML = '읽는 중…'; box.scrollIntoView({ behavior: 'smooth' });
+  const [{ data: st }, { data: idx }] = await Promise.all([
+    sb.from('car_state').select('data,updated_at').eq('user_id', u.id).maybeSingle(),
+    sb.from('sessions_index').select('*').eq('user_id', u.id).order('time', { ascending: false }).limit(100),
+  ]);
+  const d = st?.data || {};
+  const lastDtc = (d.dtcLog || []).at(-1);
+  const codes = lastDtc ? [...new Set([...(lastDtc.conf || []), ...(lastDtc.pend || []), ...(lastDtc.perm || [])])] : [];
+  box.innerHTML = `
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(u.name || u.email)}</h3><button class="primary" id="btnAll">전체 기록 파일로 받기 (Claude 분석용)</button></div>
+    <p class="sub">${esc(d.car?.name || '')} ${esc(d.car?.year || '')} · ${d.car?.km ? Number(d.car.km).toLocaleString() + ' km' : ''} · 상태 갱신 ${fmt(st?.updated_at)}</p>
+    <p>최근 고장코드: ${codes.length ? codes.map(c => `<span class="tag">${esc(c)}</span>`).join('') : '<span class="ok">없음</span>'} ${lastDtc ? '<span class="sub">(' + fmt(lastDtc.until || lastDtc.time) + ')</span>' : ''}</p>
+    <p class="sub">정비 ${(d.service || []).length}건 · 주유 ${(d.fuel || []).length}건 · 기록 ${(idx || []).length}건</p>
+    <table><thead><tr><th>시각</th><th>종류</th><th>길이</th><th></th></tr></thead><tbody>
+    ${(idx || []).map(r => `<tr><td>${fmt(r.time)}</td><td>${{ drive: '주행', scan: '전체 스캔', health: '검진', dtc: '고장코드' }[r.kind] || esc(r.kind)}</td><td>${r.minutes ? r.minutes + '분' : ''} <span class="sub">${Math.round((r.bytes || 0) / 1024)} KB</span></td><td><button data-path="${esc(r.path)}">받기</button></td></tr>`).join('')}
+    </tbody></table>`;
+  box.querySelectorAll('button[data-path]').forEach(b => b.onclick = async () => {
+    const { data: blob, error } = await sb.storage.from(CLOUD.bucket).download(b.dataset.path);
+    if (error) { alert(error.message); return; }
+    download(b.dataset.path.split('/').pop().replace('.gz', ''), await gunzip(blob, b.dataset.path));
+  });
+  $('btnAll').onclick = async () => {
+    $('btnAll').textContent = '모으는 중…';
+    const sessions = [];
+    for (const r of idx || []) {
+      const { data: blob } = await sb.storage.from(CLOUD.bucket).download(r.path);
+      if (blob) sessions.push(JSON.parse(await gunzip(blob, r.path)));
+    }
+    const z = n => String(n).padStart(2, '0'), t = new Date();
+    download(`obd-${(u.email || u.id).split('@')[0]}-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}.json`, JSON.stringify({ exported: t.toISOString(), member: { name: u.name, email: u.email }, ...d, sessions }));
+    $('btnAll').textContent = '전체 기록 파일로 받기 (Claude 분석용)';
+  };
+}
+
+$('btnLogin').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+$('btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+sb.auth.onAuthStateChange(() => start());
+start();
+</script>
+</body>
+</html>

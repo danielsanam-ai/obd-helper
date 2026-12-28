@@ -729,6 +729,22 @@
     <h2><svg><use href="#i-clock"/></svg>저장된 기록<span class="act"><button class="btn primary" id="btnExport"><svg><use href="#t-export"/></svg>지금 리포트</button></span></h2>
     <div id="hist" class="hint">저장된 기록이 없습니다.</div>
   </div>
+  <div class="card" id="acctCard" hidden>
+    <h2><svg><use href="#t-export"/></svg>내 계정 · 클라우드 저장<span class="act"><label class="switch"><input type="checkbox" id="cloudAuto" checked>자동</label></span></h2>
+    <div id="acctOut">
+      <div class="hint" style="margin-bottom:10px">로그인하면 주행 기록·차량 정보·정비 이력이 <b>내 계정에 자동 저장</b>됩니다. 휴대폰을 바꾸거나 앱을 지워도 다시 로그인하면 복원됩니다.</div>
+      <button class="btn primary" id="cloudLogin" style="width:100%;padding:14px">Google 계정으로 로그인 / 가입</button>
+    </div>
+    <div id="acctIn" hidden>
+      <div class="upst" id="cloudStatus"></div>
+      <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="cloudShare"><span><b>관리자에게 분석 도움 받기 (선택)</b><br><span class="hint">켜면 앱 관리자가 내 기록을 보고 고장 원인 분석을 도와줄 수 있습니다. 언제든 끌 수 있습니다.</span></span></label>
+      <div class="two"><button class="btn" id="cloudNow"><svg><use href="#i-refresh"/></svg>지금 저장</button><button class="btn" id="cloudRestore">클라우드에서 복원</button></div>
+      <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">계정 관리</summary>
+        <div class="two" style="margin-top:8px"><button class="btn" id="cloudLogout">로그아웃</button><button class="btn danger" id="cloudDelete">계정·클라우드 기록 삭제</button></div>
+        <div class="hint" style="margin-top:6px">로그아웃해도 이 휴대폰의 기록은 그대로 남습니다. 계정을 삭제하면 클라우드에 저장된 기록이 모두 지워집니다.</div>
+      </details>
+    </div>
+  </div>
   <div class="card" id="upCard">
   <div>
     <h2><svg><use href="#t-export"/></svg>온라인 저장 (GitHub)<span class="act"><label class="switch"><input type="checkbox" id="upAuto">자동</label></span></h2>
@@ -751,6 +767,7 @@
     <details>
       <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
       <div id="log"></div>
+      <button class="linkbtn" id="ghShow" style="margin-top:8px">관리자용: GitHub 저장 설정 보기</button>
     </details>
   </div>
 
@@ -822,6 +839,20 @@
     </div>
   </div>
 </div>
+  <div id="joinSheet" hidden style="position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);overflow:auto;padding:24px 14px"><div class="card" style="max-width:520px;margin:0 auto;border:2px solid var(--accent,#3b82f6)">
+    <h2>가입 안내</h2>
+    <div class="hint" style="line-height:1.7">
+      <b>저장하는 정보</b>: Google 계정 이메일·이름, 차량 정보(차종·주행거리), 주행 기록(속도·회전수·연료 보정 등 OBD 값), 고장코드, 정비·주유 기록<br>
+      <b>저장하지 않는 정보</b>: 위치(GPS), 전화번호, 휴대폰의 다른 데이터<br>
+      <b>목적</b>: 내 차 기록 보관·복원, 고장 분석<br>
+      <b>열람</b>: 나만 볼 수 있습니다. "관리자에게 분석 도움 받기"를 켠 경우에만 앱 관리자가 볼 수 있습니다.<br>
+      <b>삭제</b>: [계정 관리 → 계정·클라우드 기록 삭제]로 언제든 모두 지울 수 있습니다.<br>
+      이 앱은 개인이 시범 운영하는 무료 앱이며, 진단 결과는 참고용입니다. 정확한 판단은 정비소에서 받으세요.
+    </div>
+    <label class="chk" style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="joinAgree"><span><b>위 내용에 동의합니다 (필수)</b></span></label>
+    <label class="chk" style="display:flex;gap:8px;margin-top:6px"><input type="checkbox" id="joinShare"><span>관리자에게 분석 도움 받기 (선택)</span></label>
+    <div class="two" style="margin-top:10px"><button class="btn" id="joinCancel">취소</button><button class="btn primary" id="joinOk">가입 완료</button></div>
+  </div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -3032,7 +3063,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28';
+const APP_VER = '2026-12-28b';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3121,6 +3152,7 @@ async function uploadAll(manual = false) {
 }
 function renderUp(fail) {
   const c = UP.cfg();
+  $('upCard').hidden = !UP.ready() && !LS.get('obd_gh_show', false);
   $('upRepo').value = c.repo || ''; $('upToken').value = c.token || ''; $('upAuto').checked = !!c.auto;
   $('upStatus').innerHTML = !UP.ready() ? '설정 전 — 아래 [설정 열기]에서 저장소와 토큰을 넣어 주세요'
     : fail ? `<span style="color:var(--bad)">실패: ${fail}</span>`
@@ -3142,6 +3174,7 @@ $('upTest').onclick = async () => {
   } catch (e) { toast('연결 실패: ' + e.message, 4000); }
 };
 $('upNow').onclick = () => uploadAll(true);
+$('ghShow').onclick = () => { LS.set('obd_gh_show', true); renderUp(); $('upCard').scrollIntoView({ behavior: 'smooth' }); };
 // 분석용 전체 내보내기 (토큰 없이: 파일 하나로 공유)
 function backupData() {
   return {
@@ -3164,6 +3197,142 @@ $('btnBackup').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   toast('다운로드 폴더에 저장했습니다 — 이 파일을 Claude 대화에 첨부해 주세요', 4000);
 };
+// ───────── 내 계정 · 클라우드 저장 (Supabase, Google 로그인) ─────────
+// url·anonKey는 공개용 값입니다 (데이터 보호는 서버의 행 단위 보안 규칙이 맡음). service_role 키는 절대 넣지 마세요.
+const CLOUD = { url: '', anonKey: '', bucket: 'logs' };
+const Cloud = {
+  sb: null, user: null, profile: null, busy: false, DONE: 'obd_cloud_done_v1', AUTO: 'obd_cloud_auto_v1',
+  on() { return !!(CLOUD.url && CLOUD.anonKey); },
+  async init() {
+    if (!this.on()) return;
+    $('acctCard').hidden = false;
+    try {
+      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+      this.sb = createClient(CLOUD.url, CLOUD.anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+      this.sb.auth.onAuthStateChange((ev, s) => { this.user = s?.user || null; this.afterAuth(); });
+      const { data } = await this.sb.auth.getSession();
+      this.user = data.session?.user || null;
+      await this.afterAuth();
+    } catch (e) { log('클라우드 준비 실패: ' + e.message); $('cloudStatus').textContent = '클라우드에 연결하지 못했습니다'; }
+  },
+  async afterAuth() {
+    $('acctOut').hidden = !!this.user; $('acctIn').hidden = !this.user;
+    if (!this.user) { this.profile = null; $('joinSheet').hidden = true; return; }
+    if (location.hash.includes('access_token') || location.search.includes('code=')) history.replaceState(null, '', location.pathname);
+    const { data, error } = await this.sb.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
+    if (error) { log('계정 정보 읽기 실패: ' + error.message); return; }
+    this.profile = data;
+    if (!data || !data.agreed_at) { $('joinSheet').hidden = false; $('joinSheet').scrollIntoView({ behavior: 'smooth' }); return; }
+    $('joinSheet').hidden = true;
+    $('cloudShare').checked = !!data.share_admin;
+    this.render();
+    this.sync();
+  },
+  render(fail) {
+    if (!this.user) return;
+    const last = LS.get(this.AUTO + '_last', null);
+    $('cloudStatus').innerHTML = `<b>${this.user.email}</b>` + (fail ? ` · <span style="color:var(--bad)">저장 실패: ${fail}</span>` : last ? ` · 마지막 저장 ${fmtTime(last)}` : ' · 아직 저장 전');
+  },
+  async gz(text) {
+    if (!('CompressionStream' in window)) return new Blob([text], { type: 'application/json' });
+    return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  },
+  async sync(manual = false) {
+    if (!this.user || !this.profile?.agreed_at || this.busy || !navigator.onLine) return;
+    if (!manual && !$('cloudAuto').checked) return;
+    this.busy = true; let n = 0, fail = null;
+    const done = LS.get(this.DONE, {}), uid = this.user.id;
+    try {
+      for (const s of Store.load().slice(0, 60)) {
+        const text = JSON.stringify(s), h = hashOf(text), path = `${uid}/sessions/${s.id}.json.gz`;
+        if (done[path] === h) continue;
+        const { error } = await this.sb.storage.from(CLOUD.bucket).upload(path, await this.gz(text), { upsert: true, contentType: 'application/gzip' });
+        if (error) throw new Error(error.message);
+        const kind = s.drive ? 'drive' : s.scan ? 'scan' : s.health ? 'health' : s.dtc ? 'dtc' : 'etc';
+        await this.sb.from('sessions_index').upsert({ user_id: uid, id: s.id, time: s.time, kind, bytes: text.length, path, minutes: s.drive?.rows?.length ? Math.round(Number(s.drive.rows.at(-1)[0]) / 60) : null });
+        done[path] = h; LS.set(this.DONE, done); n++;
+      }
+      const state = { app: APP_VER, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
+      const st = JSON.stringify(state), sh = hashOf(st);
+      if (done.__state !== sh) {
+        const { error } = await this.sb.from('car_state').upsert({ user_id: uid, data: state, updated_at: new Date().toISOString() });
+        if (error) throw new Error(error.message);
+        const c = Car.load();
+        await this.sb.from('profiles').update({ car: { name: c.name || [c.maker, c.model, c.sub].filter(Boolean).join(' ') || null, year: c.year || null, km: c.km || null }, last_seen: new Date().toISOString() }).eq('id', uid);
+        done.__state = sh; LS.set(this.DONE, done); n++;
+      }
+      LS.set(this.AUTO + '_last', new Date().toISOString());
+    } catch (e) { fail = e.message; log('클라우드 저장 실패: ' + e.message); }
+    this.busy = false; this.render(fail);
+    if (manual) toast(fail ? '저장 실패 — 통신 기록을 확인하세요' : n ? `${n}건을 클라우드에 저장했습니다` : '바뀐 내용이 없습니다 (모두 저장돼 있음)', 3000);
+  },
+  async restore() {
+    if (!this.user) return;
+    if (!confirm('클라우드에 저장된 차량 정보·정비 이력을 이 휴대폰으로 가져오고, 없는 주행 기록을 내려받습니다. 진행할까요?')) return;
+    try {
+      const { data: st } = await this.sb.from('car_state').select('data').eq('user_id', this.user.id).maybeSingle();
+      if (st?.data) {
+        const d = st.data;
+        if (d.car) Car.save(d.car);
+        [[SVC_KEY, d.service], [MAINT_KEY, d.maint], [HEALTH_KEY, d.health], [FUEL_KEY, d.fuel], [DTC_LOG_KEY, d.dtcLog], [SYM_KEY, d.symptoms]].forEach(([k, v]) => { if (v) LS.set(k, v); });
+      }
+      const { data: idx } = await this.sb.from('sessions_index').select('id,path').eq('user_id', this.user.id).order('time', { ascending: false }).limit(60);
+      const have = new Set(Store.load().map(s => String(s.id))), add = [];
+      for (const r of idx || []) {
+        if (have.has(String(r.id))) continue;
+        const { data: blob, error } = await this.sb.storage.from(CLOUD.bucket).download(r.path);
+        if (error) continue;
+        const text = r.path.endsWith('.gz') && 'DecompressionStream' in window ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await blob.text();
+        add.push(JSON.parse(text));
+      }
+      if (add.length) Store.save([...Store.load(), ...add].sort((a, b) => (a.time < b.time ? 1 : -1)));
+      toast(`복원했습니다 · 주행 기록 ${add.length}건 추가`, 4000);
+      setTimeout(() => location.reload(), 1200);
+    } catch (e) { toast('복원 실패: ' + e.message, 4000); }
+  },
+  async remove() {
+    if (!confirm('클라우드에 저장된 내 기록과 계정을 모두 삭제합니다. 이 휴대폰의 기록은 남습니다. 되돌릴 수 없습니다. 삭제할까요?')) return;
+    try {
+      const uid = this.user.id, files = [];
+      for (const dir of ['sessions']) {
+        const { data } = await this.sb.storage.from(CLOUD.bucket).list(`${uid}/${dir}`, { limit: 1000 });
+        (data || []).forEach(f => files.push(`${uid}/${dir}/${f.name}`));
+      }
+      for (let i = 0; i < files.length; i += 100) await this.sb.storage.from(CLOUD.bucket).remove(files.slice(i, i + 100));
+      const { error } = await this.sb.rpc('delete_me');
+      if (error) throw new Error(error.message);
+      LS.set(this.DONE, {}); await this.sb.auth.signOut();
+      toast('계정과 클라우드 기록을 삭제했습니다', 4000);
+    } catch (e) { toast('삭제 실패: ' + e.message, 4000); }
+  },
+};
+$('cloudLogin').onclick = async () => {
+  if (!Cloud.sb) { toast('클라우드에 연결하지 못했습니다. 인터넷을 확인하세요'); return; }
+  const { error } = await Cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) toast('로그인 실패: ' + error.message, 4000);
+};
+$('joinCancel').onclick = async () => { await Cloud.sb.auth.signOut(); $('joinSheet').hidden = true; };
+$('joinOk').onclick = async () => {
+  if (!$('joinAgree').checked) { toast('필수 항목에 동의해 주세요'); return; }
+  const u = Cloud.user;
+  const { error } = await Cloud.sb.from('profiles').upsert({ id: u.id, email: u.email, name: u.user_metadata?.full_name || u.user_metadata?.name || '', share_admin: $('joinShare').checked, agreed_at: new Date().toISOString() });
+  if (error) { toast('가입 실패: ' + error.message, 4000); return; }
+  toast('가입했습니다. 기록을 클라우드에 저장합니다', 3500);
+  await Cloud.afterAuth();
+};
+$('cloudShare').onchange = async e => {
+  const { error } = await Cloud.sb.from('profiles').update({ share_admin: e.target.checked }).eq('id', Cloud.user.id);
+  toast(error ? '바꾸지 못했습니다: ' + error.message : e.target.checked ? '관리자가 내 기록을 볼 수 있게 했습니다' : '관리자 열람을 껐습니다');
+};
+$('cloudAuto').checked = LS.get(Cloud.AUTO, true);
+$('cloudAuto').onchange = e => LS.set(Cloud.AUTO, e.target.checked);
+$('cloudNow').onclick = () => Cloud.sync(true);
+$('cloudRestore').onclick = () => Cloud.restore();
+$('cloudLogout').onclick = async () => { await Cloud.sb.auth.signOut(); toast('로그아웃했습니다'); };
+$('cloudDelete').onclick = () => Cloud.remove();
+Cloud.init();
+setInterval(() => Cloud.sync(), 120000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Cloud.sync(); });
 // 시뮬레이터: 켜면 바로 가상 차량에 연결, 끄면 연결 해제
 function renderSim() {
   const on = $('simOn').checked, sc = $('simSc').value;
