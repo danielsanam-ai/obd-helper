@@ -453,7 +453,7 @@
     <button class="simbtn" id="verBadge" title="눌러서 최신 버전 확인">버전 -</button>
     <button class="simbtn" id="goSim" hidden><svg><use href="#t-sim"/></svg><span id="simTileSub">시뮬레이터</span></button>
   </div>
-  <div class="chips">
+  <div class="chips" hidden style="display:none">
     <div class="chip bad" id="chipConn"><svg><use href="#i-bt"/></svg><b id="st">연결 안 됨</b></div>
     <div class="chip" id="chipMil"><svg><use href="#i-engine"/></svg><b id="milTxt">경고등 -</b></div>
     <div class="chip" id="chipBat"><svg><use href="#i-battery"/></svg><b id="batTxt">- V</b></div>
@@ -1437,7 +1437,7 @@ async function doConnect(dev) {
     session.adapter = { name: elm.device.name, protocol: dpn, can: isCan, battery: volt }; // 읽은 결과가 생길 때 저장
     setConnected(true);
     $('connName').textContent = elm.device.name || 'ELM327';
-    $('connSub').textContent = `ELM327 · 프로토콜 ${dpn}${isCan ? ' (CAN)' : ''}`;
+    $('connSub').textContent = `연결됨 · 배터리 ${String(volt).replace(/[^\d.]/g, '') || '-'}V · ${isCan ? 'CAN' : dpn}`;
     setBat(volt);
     if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '가상 차량'; toast('가상 차량에 연결했습니다 (테스트용)'); }
     else { BT.save(elm.device); toast(`${elm.device.name || '어댑터'}에 연결했습니다`); }
@@ -3091,7 +3091,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28f';
+const APP_VER = '2026-12-28g';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
