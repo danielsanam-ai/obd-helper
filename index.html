@@ -202,6 +202,13 @@
   .wide .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none; background:rgba(255,255,255,.14); color:#fff; }
   .wide small { display:block; font-size:11px; font-weight:400; opacity:.8; margin-top:2px; }
   .wide.dash { background:linear-gradient(135deg,#1d4ed8,#0ea5e9); }
+  .acct { display:flex; align-items:center; gap:10px; width:100%; margin-top:12px; padding:10px 12px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--text); text-align:left; font-size:14px; font-weight:700; }
+  .acct[hidden] { display:none; }
+  .acct .av { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; font-size:16px; font-weight:800; background:#fff; color:#4285f4; }
+  .acct.in .av { background:linear-gradient(135deg,#10b981,#0ea5e9); color:#fff; }
+  .acct small { display:block; font-size:11px; font-weight:400; color:var(--muted); margin-top:2px; }
+  .acct .pill { flex:none; padding:7px 12px; border-radius:14px; background:#3b82f6; color:#fff; font-size:13px; font-weight:700; }
+  .acct.in .pill { background:transparent; color:var(--muted); padding:0; }
   .brand h1 { flex:1; min-width:0; }
   .simbtn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:16px; padding:6px 10px; font-size:12px; white-space:nowrap; }
   .simbtn svg { font-size:15px; }
@@ -473,6 +480,7 @@
 
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
+  <button class="acct" id="homeAcct" hidden><span class="av" id="homeAv">G</span><span style="flex:1;min-width:0"><span id="homeAcctT" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">로그인하고 기록 자동 저장</span><small id="homeAcctS">Google 계정으로 가입 · 휴대폰을 바꿔도 기록 복원</small></span><span class="pill" id="homeAcctBtn">로그인</span></button>
   <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
   <button class="wide fuel" id="goFuel" style="width:100%;margin-top:10px;padding:10px 12px"><span class="ic" style="width:36px;height:36px"><svg><use href="#i-fuel"/></svg></span><span style="flex:1">주유했음<small id="fuelSub">주유한 뒤 누르세요 — 지금 시각으로 기록합니다</small></span></button>
 
@@ -3083,7 +3091,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28e';
+const APP_VER = '2026-12-28f';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3225,7 +3233,7 @@ const Cloud = {
   on() { return !!(CLOUD.url && CLOUD.anonKey); },
   async init() {
     if (!this.on()) return;
-    $('acctCard').hidden = false;
+    $('acctCard').hidden = false; this.home();
     try {
       const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
       this.sb = createClient(CLOUD.url, CLOUD.anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
@@ -3237,18 +3245,33 @@ const Cloud = {
   },
   async afterAuth() {
     $('acctOut').hidden = !!this.user; $('acctIn').hidden = !this.user;
+    this.home();
     if (!this.user) { this.profile = null; $('joinSheet').hidden = true; return; }
     if (location.hash.includes('access_token') || location.search.includes('code=')) history.replaceState(null, '', location.pathname);
     const { data, error } = await this.sb.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
     if (error) { log('계정 정보 읽기 실패: ' + error.message); return; }
     this.profile = data;
+    this.home();
     if (!data || !data.agreed_at) { $('joinSheet').hidden = false; $('joinSheet').scrollIntoView({ behavior: 'smooth' }); return; }
     $('joinSheet').hidden = true;
     $('cloudShare').checked = !!data.share_admin;
     this.render();
     this.sync();
   },
+  home(fail) {
+    const b = $('homeAcct'); b.hidden = !this.on(); if (!this.on()) return;
+    const u = this.user, ok = u && this.profile?.agreed_at;
+    b.classList.toggle('in', !!ok);
+    if (!u) { $('homeAv').textContent = 'G'; $('homeAcctT').textContent = '로그인하고 기록 자동 저장'; $('homeAcctS').textContent = 'Google 계정으로 가입 · 휴대폰을 바꿔도 기록 복원'; $('homeAcctBtn').textContent = '로그인'; return; }
+    const name = this.profile?.name || u.user_metadata?.full_name || u.email;
+    $('homeAv').textContent = (name || '?').trim().charAt(0).toUpperCase();
+    $('homeAcctT').textContent = ok ? `${name}` : '가입을 마무리해 주세요';
+    const last = LS.get(this.AUTO + '_last', null);
+    $('homeAcctS').innerHTML = !ok ? '가입 안내에 동의하면 저장이 시작됩니다' : fail ? `<span style="color:var(--bad)">저장 실패 — 눌러서 확인</span>` : `${u.email} · ${$('cloudAuto').checked ? '자동 저장 켜짐' : '자동 저장 꺼짐'}${last ? ' · 저장 ' + (() => { const d = new Date(last), n = new Date(), hm = d.toTimeString().slice(0, 5); return d.toDateString() === n.toDateString() ? '오늘 ' + hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm; })() : ''}`;
+    $('homeAcctBtn').innerHTML = ok ? '<svg style="opacity:.7"><use href="#i-chev"/></svg>' : '마무리';
+  },
   render(fail) {
+    this.home(fail);
     if (!this.user) return;
     const last = LS.get(this.AUTO + '_last', null);
     $('cloudStatus').innerHTML = `<b>${this.user.email}</b>` + (fail ? ` · <span style="color:var(--bad)">저장 실패: ${fail}</span>` : last ? ` · 마지막 저장 ${fmtTime(last)}` : ' · 아직 저장 전');
@@ -3326,6 +3349,11 @@ const Cloud = {
     } catch (e) { toast('삭제 실패: ' + e.message, 4000); }
   },
 };
+$('homeAcct').onclick = () => {
+  if (!Cloud.user) { $('cloudLogin').click(); return; }
+  if (!Cloud.profile?.agreed_at) { $('joinSheet').hidden = false; return; }
+  go('hist'); setTimeout(() => $('acctCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+};
 $('cloudLogin').onclick = async () => {
   if (!Cloud.sb) { toast('클라우드에 연결하지 못했습니다. 인터넷을 확인하세요'); return; }
   const { error } = await Cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
@@ -3345,7 +3373,7 @@ $('cloudShare').onchange = async e => {
   toast(error ? '바꾸지 못했습니다: ' + error.message : e.target.checked ? '관리자가 내 기록을 볼 수 있게 했습니다' : '관리자 열람을 껐습니다');
 };
 $('cloudAuto').checked = LS.get(Cloud.AUTO, true);
-$('cloudAuto').onchange = e => LS.set(Cloud.AUTO, e.target.checked);
+$('cloudAuto').onchange = e => { LS.set(Cloud.AUTO, e.target.checked); Cloud.home(); };
 $('cloudNow').onclick = () => Cloud.sync(true);
 $('cloudRestore').onclick = () => Cloud.restore();
 $('cloudLogout').onclick = async () => { await Cloud.sb.auth.signOut(); toast('로그아웃했습니다'); };
