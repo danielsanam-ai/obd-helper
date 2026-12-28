@@ -3063,7 +3063,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28b';
+const APP_VER = '2026-12-28c';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3199,7 +3199,7 @@ $('btnBackup').onclick = async () => {
 };
 // ───────── 내 계정 · 클라우드 저장 (Supabase, Google 로그인) ─────────
 // url·anonKey는 공개용 값입니다 (데이터 보호는 서버의 행 단위 보안 규칙이 맡음). service_role 키는 절대 넣지 마세요.
-const CLOUD = { url: '', anonKey: '', bucket: 'logs' };
+const CLOUD = { url: 'https://sjmboygafptfqvkakhvl.supabase.co', anonKey: 'sb_publishable_gPnUmkuME8EyqTR27B2duA_EkJWy_Y8', bucket: 'logs' };
 const Cloud = {
   sb: null, user: null, profile: null, busy: false, DONE: 'obd_cloud_done_v1', AUTO: 'obd_cloud_auto_v1',
   on() { return !!(CLOUD.url && CLOUD.anonKey); },
