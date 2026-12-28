@@ -467,6 +467,8 @@
     <button class="btn primary" id="btnConnect"><svg><use href="#i-bt"/></svg><span class="lbl">연결</span></button>
   </div>
 
+  <div id="btFlag" class="hint" hidden style="margin:10px 0;line-height:1.6;padding:10px;border:1px solid var(--line,#ccc);border-radius:10px"><strong>등록된 어댑터에 자동 연결하려면 (한 번만 설정)</strong><br>1. 아래 [주소 복사]를 누릅니다<br>2. 크롬 주소창에 붙여 넣고 이동합니다<br>3. <strong>Use the new permissions backend for Web Bluetooth</strong>를 <strong>Enabled</strong>로 바꿉니다<br>4. 아래 [Relaunch]를 누르고 이 앱을 다시 엽니다<br><button class="btn" id="btFlagCopy" style="margin-top:8px">주소 복사</button></div>
+
   <button class="regbar" id="regBar" hidden><svg><use href="#i-car"/></svg><div><b>내 차를 등록하세요</b><span>차종·주행거리·최근 정비를 넣으면 진단과 정비 예고가 정확해집니다</span></div><svg><use href="#i-chev"/></svg></button>
 
   <button class="wide dash" id="goDash" style="width:100%;margin-top:12px"><span class="ic"><svg><use href="#t-speedo"/></svg></span><span style="flex:1">대시보드<small>속도·RPM·연료 보정·최근 60초 그래프 · 주행 기록</small></span><svg style="opacity:.7"><use href="#i-chev"/></svg></button>
@@ -1419,8 +1421,10 @@ async function autoConnectOnOpen() {
   const saved = BT.load();
   renderBtHint();
   if (!saved || !navigator.bluetooth || $('simOn').checked) return;
-  if (!navigator.bluetooth.getDevices) { // 이 Chrome은 앱을 열 때 자동 연결을 지원하지 않음 → 한 번 누르면 연결
-    $('connSub').textContent = `[연결]을 누르면 ${saved.name || '지난번 어댑터'}에 바로 연결합니다`;
+  if (!navigator.bluetooth.getDevices) { // 크롬 설정이 꺼져 있어 등록 기기에 바로 붙을 수 없음 → 선택 창에 그 기기만 보임
+    $('connSub').textContent = `[연결]을 누르고 목록의 ${saved.name || '어댑터'}를 고르세요 (자동 연결은 아래 설정 필요)`;
+    $('btFlag').hidden = false;
+    log('이 크롬은 등록 기기 자동 연결이 꺼져 있습니다 (Web Bluetooth 새 권한 설정 필요)');
     return;
   }
   try {
@@ -1463,6 +1467,11 @@ $('btnConnect').onclick = async () => {
     } catch (e) {}
   }
   doConnect();
+};
+$('btFlagCopy').onclick = async () => {
+  const u = 'chrome://flags/#enable-web-bluetooth-new-permissions-backend';
+  try { await navigator.clipboard.writeText(u); toast('주소를 복사했습니다. 크롬 주소창에 붙여 넣으세요', 4000); }
+  catch (e) { prompt('이 주소를 복사해 크롬 주소창에 붙여 넣으세요', u); }
 };
 $('btnOther').onclick = () => { BT.tok++; BT.pickOther = true; doConnect(); };
 
@@ -3023,7 +3032,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-26';
+const APP_VER = '2026-12-28';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
