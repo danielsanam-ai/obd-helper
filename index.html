@@ -205,6 +205,7 @@
   .brand h1 { flex:1; min-width:0; }
   .simbtn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:16px; padding:6px 10px; font-size:12px; white-space:nowrap; }
   .simbtn svg { font-size:15px; }
+  .simbtn[hidden] { display:none; }
   .simbtn.on { background:rgba(16,185,129,.16); border-color:rgba(16,185,129,.5); color:#6ee7b7; font-weight:600; }
   .wide.car { background:linear-gradient(135deg,#7c3aed,#db2777); }
   .wide:active { transform:scale(.97); }
@@ -442,7 +443,8 @@
   <div class="brand">
     <div class="logo"><svg><use href="#i-car"/></svg></div>
     <h1>OBD 진단 도우미<small>ELM327 블루투스 진단</small></h1>
-    <button class="simbtn" id="goSim"><svg><use href="#t-sim"/></svg><span id="simTileSub">시뮬레이터</span></button>
+    <button class="simbtn" id="verBadge" title="눌러서 최신 버전 확인">버전 -</button>
+    <button class="simbtn" id="goSim" hidden><svg><use href="#t-sim"/></svg><span id="simTileSub">시뮬레이터</span></button>
   </div>
   <div class="chips">
     <div class="chip bad" id="chipConn"><svg><use href="#i-bt"/></svg><b id="st">연결 안 됨</b></div>
@@ -767,7 +769,7 @@
     <details>
       <summary><svg><use href="#i-term"/></svg>통신 기록</summary>
       <div id="log"></div>
-      <button class="linkbtn" id="ghShow" style="margin-top:8px">관리자용: GitHub 저장 설정 보기</button>
+      <button class="linkbtn" id="ghShow" style="margin-top:8px">관리자용: GitHub 저장 설정 보기</button><br><button class="linkbtn" id="goSim2" style="margin-top:6px">시뮬레이터 (차 없이 테스트)</button>
     </details>
   </div>
 
@@ -3081,7 +3083,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28d';
+const APP_VER = '2026-12-28e';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3358,10 +3360,14 @@ function renderSim() {
   $('simGo').querySelector('span').textContent = on ? '시뮬레이터 중지' : '시뮬레이터 시작';
   $('simGo').classList.toggle('primary', !on);
   $('simState').textContent = on ? `실행 중: ${$('simSc').selectedOptions[0].text} — 홈에서 진단 기능을 써 보세요` : '';
-  $('goSim').classList.toggle('on', on);
+  $('goSim').classList.toggle('on', on); $('goSim').hidden = !on;
   $('simTileSub').textContent = on ? '실행 중' : '시뮬레이터';
 }
 $('goSim').onclick = () => { go('sim'); renderSim(); };
+$('goSim2').onclick = () => { go('sim'); renderSim(); };
+$('goSim').hidden = !$('simOn').checked; // 시뮬레이터 실행 중일 때만 위쪽에 표시
+$('verBadge').textContent = 'v' + APP_VER;
+$('verBadge').onclick = () => { toast('최신 버전을 확인합니다…', 1500); setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 600); };
 $('scList').onclick = e => {
   const b = e.target.closest('.sco'); if (!b) return;
   $('simSc').value = b.dataset.sc; renderSim();
