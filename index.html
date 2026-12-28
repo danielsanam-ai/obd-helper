@@ -3088,7 +3088,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28h';
+const APP_VER = '2026-12-28i';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3246,9 +3246,10 @@ const Cloud = {
     if (!this.user) { this.profile = null; $('joinSheet').hidden = true; return; }
     if (location.hash.includes('access_token') || location.search.includes('code=')) history.replaceState(null, '', location.pathname);
     const { data, error } = await this.sb.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
-    if (error) { log('계정 정보 읽기 실패: ' + error.message); return; }
+    if (error) { log('계정 정보 읽기 실패: ' + error.message); this.render(error.message); return; }
     this.profile = data;
     this.home();
+    log(`클라우드 로그인: ${this.user.email}${data?.agreed_at ? '' : ' (가입 동의 전)'}`);
     if (!data || !data.agreed_at) { $('joinSheet').hidden = false; $('joinSheet').scrollIntoView({ behavior: 'smooth' }); return; }
     $('joinSheet').hidden = true;
     $('cloudShare').checked = !!data.share_admin;
@@ -3271,7 +3272,8 @@ const Cloud = {
     this.home(fail);
     if (!this.user) return;
     const last = LS.get(this.AUTO + '_last', null);
-    $('cloudStatus').innerHTML = `<b>${this.user.email}</b>` + (fail ? ` · <span style="color:var(--bad)">저장 실패: ${fail}</span>` : last ? ` · 마지막 저장 ${fmtTime(last)}` : ' · 아직 저장 전');
+    const done = LS.get(this.DONE, {}), up = Object.keys(done).filter(k => k.includes('/sessions/')).length, total = Store.load().length;
+    $('cloudStatus').innerHTML = `<b>${this.user.email}</b> · 클라우드 기록 ${up}/${total}개` + (fail ? ` · <span style="color:var(--bad)">저장 실패: ${fail}</span>` : last ? ` · 마지막 저장 ${fmtTime(last)}` : ' · 아직 저장 전');
   },
   async gz(text) {
     if (!('CompressionStream' in window)) return new Blob([text], { type: 'application/json' });
@@ -3289,7 +3291,8 @@ const Cloud = {
         const { error } = await this.sb.storage.from(CLOUD.bucket).upload(path, await this.gz(text), { upsert: true, contentType: 'application/gzip' });
         if (error) throw new Error(error.message);
         const kind = s.drive ? 'drive' : s.scan ? 'scan' : s.health ? 'health' : s.dtc ? 'dtc' : 'etc';
-        await this.sb.from('sessions_index').upsert({ user_id: uid, id: s.id, time: s.time, kind, bytes: text.length, path, minutes: s.drive?.rows?.length ? Math.round(Number(s.drive.rows.at(-1)[0]) / 60) : null });
+        const { error: ie } = await this.sb.from('sessions_index').upsert({ user_id: uid, id: s.id, time: s.time, kind, bytes: text.length, path, minutes: s.drive?.rows?.length ? Math.round(Number(s.drive.rows.at(-1)[0]) / 60) : null });
+        if (ie) throw new Error('기록 목록 저장: ' + ie.message);
         done[path] = h; LS.set(this.DONE, done); n++;
       }
       const state = { app: APP_VER, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
@@ -3302,6 +3305,8 @@ const Cloud = {
         done.__state = sh; LS.set(this.DONE, done); n++;
       }
       LS.set(this.AUTO + '_last', new Date().toISOString());
+      const total = Store.load().length, up = Object.keys(done).filter(k => k.includes('/sessions/')).length;
+      if (n || manual) log(`클라우드 저장: 이번 ${n}건 · 클라우드에 있는 기록 ${up}/${total}개`);
     } catch (e) { fail = e.message; log('클라우드 저장 실패: ' + e.message); }
     this.busy = false; this.render(fail);
     if (manual) toast(fail ? '저장 실패 — 통신 기록을 확인하세요' : n ? `${n}건을 클라우드에 저장했습니다` : '바뀐 내용이 없습니다 (모두 저장돼 있음)', 3000);
