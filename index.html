@@ -1713,8 +1713,9 @@ const REC_PIDS = [
   ['06', 'stft', '단기트림(%)', d => +((d[0] - 128) * 100 / 128).toFixed(1)],
   ['07', 'ltft', '장기트림(%)', d => +((d[0] - 128) * 100 / 128).toFixed(1)],
   ['05', 'ect', '냉각수(℃)', d => d[0] - 40],
+  ['2E', 'purge', '퍼지(%)', d => +(d[0] * 100 / 255).toFixed(1)], // 퍼지 밸브 명령 — 희박·농후와 퍼지 작동의 관계 분석용
 ];
-const REC_IC = { speed: 'speed', rpm: 'gauge', map: 'wind', tps: 'throttle', load: 'load', stft: 'fuel', ltft: 'fuel', ect: 'temp' };
+const REC_IC = { speed: 'speed', rpm: 'gauge', map: 'wind', tps: 'throttle', load: 'load', stft: 'fuel', ltft: 'fuel', ect: 'temp', purge: 'wind' };
 function setRecUi(on) {
   $('btnRec').querySelector('.lbl').textContent = on ? '기록 중지' : '주행 기록';
   $('btnRec').classList.toggle('recording', on);
@@ -3088,7 +3089,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-28i';
+const APP_VER = '2026-12-29';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
