@@ -166,9 +166,14 @@
   .chip.sim { background:rgba(167,139,250,.16); } .chip.sim svg, .chip.sim b { color:#c4b5fd; }
   /* 대시보드 */
   /* ── 대시보드 스킨 ── */
-  .skinbar { display:flex; gap:6px; margin:-2px 0 10px; overflow-x:auto; }
-  .skinbar button { flex:none; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:14px; padding:6px 12px; font-size:12.5px; font-weight:700; }
-  .skinbar button.on { background:#3b82f6; border-color:#3b82f6; color:#fff; }
+  .skinwrap { position:static; }
+  .dhead { position:relative; }
+  .skinbar { position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:240px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px; box-shadow:0 10px 30px rgba(0,0,0,.5); display:flex; flex-direction:column; gap:2px; }
+  .skinbar[hidden] { display:none; }
+  .skinbar button { display:flex; align-items:center; gap:10px; border:0; background:transparent; color:var(--text); border-radius:10px; padding:10px 12px; font-size:14px; font-weight:600; text-align:left; white-space:nowrap; }
+  .skinbar button i { width:18px; height:18px; border-radius:50%; flex:none; }
+  .skinbar button small { margin-left:auto; color:var(--muted); font-weight:400; font-size:11.5px; }
+  .skinbar button.on { background:rgba(59,130,246,.16); color:#93c5fd; }
   .shiftlt { display:none; gap:4px; justify-content:center; margin:0 0 8px; }
   .shiftlt i { display:block; flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.08); }
   .dash-sport .shiftlt { display:flex; }
@@ -645,13 +650,13 @@
 <div class="page" data-page="dash">
   <div class="dhead">
     <div class="st" id="dState">어댑터를 연결하면 자동으로 표시됩니다</div>
+    <div class="skinwrap"><button class="dtool" id="dSkin" title="계기판 스킨"><svg><use href="#t-speedo"/></svg><span id="dSkinT">기본</span> ▾</button><div class="skinbar" id="skinBar" hidden></div></div>
     <button class="dtool" id="dEdit" title="계기 바꾸기"><svg><use href="#i-list"/></svg>편집</button>
     <button class="dtool" id="dHud" title="앞유리 투영"><svg><use href="#t-speedo"/></svg>HUD</button>
   </div>
   <div class="dwarn" id="dWarn"><svg><use href="#i-alert"/></svg><span id="dWarnTxt"></span></div>
   <div class="editbar" id="editBar" hidden>편집 중 — 바꿀 계기나 그래프를 누르세요 <button class="linkbtn" id="dReset" style="display:inline;padding:0 6px">기본값</button><button class="btn primary" id="dEditDone" style="padding:6px 12px;margin-left:auto">완료</button></div>
 
-  <div class="skinbar" id="skinBar"></div>
   <div class="shiftlt" id="shiftLt"></div>
   <div class="big">
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialSpeed"></svg><div class="num" id="vSpeed">-</div><div class="unit">km/h</div><div class="lab">속도</div></div>
@@ -3122,7 +3127,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-31b';
+const APP_VER = '2026-12-31c';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3517,20 +3522,23 @@ $('pickList').onclick = e => {
 
 // ───────── 대시보드 스킨: 기본 · 아날로그 · 스포츠 · 디지털 ─────────
 const SKIN_KEY = 'obd_dash_skin_v1';
-const SKINS = [['basic', '기본'], ['analog', '아날로그'], ['sport', '스포츠'], ['digital', '디지털']];
+const SKINS = [['basic', '기본', '파란 호', '#3b82f6'], ['analog', '아날로그', '바늘 계기', '#9ca3af'], ['sport', '스포츠', 'LED·시프트 라이트', '#ef4444'], ['digital', '디지털', 'LCD', '#86efac']];
 let dashSkin = LS.get(SKIN_KEY, 'basic');
 function applySkin() {
   const pg = document.querySelector('.page[data-page="dash"]');
   SKINS.forEach(([k]) => pg.classList.toggle('dash-' + k, k === dashSkin));
-  $('skinBar').innerHTML = SKINS.map(([k, n]) => `<button data-skin="${k}" class="${k === dashSkin ? 'on' : ''}">${n}</button>`).join('');
+  $('skinBar').innerHTML = SKINS.map(([k, n, d, c]) => `<button data-skin="${k}" class="${k === dashSkin ? 'on' : ''}"><i style="background:${c}"></i>${n}<small>${d}</small></button>`).join('');
+  $('dSkinT').textContent = (SKINS.find(x => x[0] === dashSkin) || SKINS[0])[1];
   ['dialSpeed', 'dialRpm'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.skin; });
   const o = Dash.hist.at(-1) || { speed: 0, rpm: 0 };
   skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm);
 }
 $('skinBar').onclick = e => {
   const b = e.target.closest('[data-skin]'); if (!b) return;
-  dashSkin = b.dataset.skin; LS.set(SKIN_KEY, dashSkin); applySkin();
+  dashSkin = b.dataset.skin; LS.set(SKIN_KEY, dashSkin); applySkin(); $('skinBar').hidden = true;
 };
+$('dSkin').onclick = e => { e.stopPropagation(); $('skinBar').hidden = !$('skinBar').hidden; };
+document.addEventListener('click', e => { if (!e.target.closest('.skinwrap')) $('skinBar').hidden = true; });
 const SPD_MAX = 240, RPM_MAX = 7000, RPM_RED = 6000;
 function skinDial(id, v, kind) {
   const n = v === '' || v == null ? 0 : Number(v), isR = kind === 'rpm', max = isR ? RPM_MAX : SPD_MAX;
