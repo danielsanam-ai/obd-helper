@@ -165,6 +165,35 @@
   .simrow select:disabled { opacity:.4; }
   .chip.sim { background:rgba(167,139,250,.16); } .chip.sim svg, .chip.sim b { color:#c4b5fd; }
   /* 대시보드 */
+  /* ── 대시보드 스킨 ── */
+  .skinbar { display:flex; gap:6px; margin:-2px 0 10px; overflow-x:auto; }
+  .skinbar button { flex:none; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:14px; padding:6px 12px; font-size:12.5px; font-weight:700; }
+  .skinbar button.on { background:#3b82f6; border-color:#3b82f6; color:#fff; }
+  .shiftlt { display:none; gap:4px; justify-content:center; margin:0 0 8px; }
+  .shiftlt i { display:block; flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.08); }
+  .dash-sport .shiftlt { display:flex; }
+  .shiftlt i.lg { background:#22c55e; box-shadow:0 0 8px #22c55e; } .shiftlt i.ly { background:#facc15; box-shadow:0 0 8px #facc15; } .shiftlt i.lr { background:#ef4444; box-shadow:0 0 10px #ef4444; }
+  .shiftlt.flash i { animation:sflash .18s steps(2) infinite; } @keyframes sflash { 50% { opacity:.15; } }
+  /* 아날로그 */
+  .dash-analog .dial { background:radial-gradient(circle at 50% 42%, #2a2f38 0%, #151920 62%, #0d1015 100%); box-shadow:inset 0 0 0 3px #4b5563, inset 0 0 0 6px #1f2430, 0 4px 14px rgba(0,0,0,.5); border-radius:50% 50% 18px 18px; }
+  .dash-analog .dial .num { top:auto; bottom:30px; font-size:17px; font-weight:700; color:#e5e7eb; background:#0b0d11; border:1px solid #374151; border-radius:6px; display:inline-block; left:50%; right:auto; transform:translateX(-50%); padding:2px 8px; }
+  .dash-analog .dial .unit { top:auto; bottom:52px; font-size:10px; color:#9ca3af; }
+  .dash-analog .dial .lab { color:#9ca3af; letter-spacing:.5px; }
+  .needle { transition:transform .35s cubic-bezier(.3,1.4,.6,1); transform-origin:100px 100px; }
+  /* 스포츠 */
+  .dash-sport { --sp:#ef4444; }
+  .dash-sport .dial { background:linear-gradient(160deg,#1a0b0d,#0c0d10 60%); box-shadow:inset 0 0 0 1px rgba(239,68,68,.35); }
+  .dash-sport .dial .num { font-size:40px; font-style:italic; font-weight:900; letter-spacing:-1px; top:38%; }
+  .dash-sport .dial .unit { color:#f87171; font-weight:700; letter-spacing:1px; }
+  .dash-sport .dial .lab { color:#f87171; font-weight:800; letter-spacing:2px; text-transform:uppercase; font-size:11px; }
+  .dash-sport .mini { background:#120b0d; box-shadow:inset 0 0 0 1px rgba(239,68,68,.18); }
+  .dash-sport .mini .v { font-style:italic; }
+  /* 디지털 (LCD) */
+  .dash-digital .dial, .dash-digital .mini { background:#071a0f; box-shadow:inset 0 0 0 1px #14532d, inset 0 0 30px rgba(34,197,94,.08); }
+  .dash-digital .dial .num, .dash-digital .mini .v { font-family:"DSEG7","Courier New",ui-monospace,monospace; color:#86efac; text-shadow:0 0 6px rgba(134,239,172,.7); font-weight:700; }
+  .dash-digital .dial .num { font-size:46px; top:30%; letter-spacing:2px; }
+  .dash-digital .dial .unit, .dash-digital .dial .lab, .dash-digital .mini .n, .dash-digital .mini .v small { color:#4ade80; font-family:"Courier New",ui-monospace,monospace; }
+  .dash-digital .dial .unit { top:60%; }
   .dhead { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
   .dhead .st { flex:1; font-size:13px; color:var(--muted); }
   .dhead .st b { color:var(--text); }
@@ -619,6 +648,8 @@
   <div class="dwarn" id="dWarn"><svg><use href="#i-alert"/></svg><span id="dWarnTxt"></span></div>
   <div class="editbar" id="editBar" hidden>편집 중 — 바꿀 계기나 그래프를 누르세요 <button class="linkbtn" id="dReset" style="display:inline;padding:0 6px">기본값</button><button class="btn primary" id="dEditDone" style="padding:6px 12px;margin-left:auto">완료</button></div>
 
+  <div class="skinbar" id="skinBar"></div>
+  <div class="shiftlt" id="shiftLt"></div>
   <div class="big">
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialSpeed"></svg><div class="num" id="vSpeed">-</div><div class="unit">km/h</div><div class="lab">속도</div></div>
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialRpm"></svg><div class="num" id="vRpm">-</div><div class="unit">rpm</div><div class="lab">엔진 회전수</div></div>
@@ -2054,8 +2085,7 @@ function dashFeed(o) {
   if (!Dash.on || !dashVisible()) return; // 다른 탭이면 그리기 생략
   $('vSpeed').textContent = o.speed === '' ? '-' : o.speed;
   $('vRpm').textContent = o.rpm === '' ? '-' : o.rpm;
-  drawDial('dialSpeed', o.speed, 200, { steps: 10, major: 2, label: v => v });
-  drawDial('dialRpm', o.rpm, 7000, { steps: 14, major: 2, red: 6000, label: v => v / 1000, color: '#38bdf8' });
+  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm);
   const L = dashLayout();
   L.minis.forEach((pid, i) => { const v = o[dKey(pid)]; setMini('mini_' + i, dFmt(pid, v), PID_MAP[pid]?.[3] || '', v === '' || v == null ? '' : dClass(pid, v)); });
   L.sparks.forEach((pid, i) => {
@@ -3089,7 +3119,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-29';
+const APP_VER = '2026-12-31';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3483,6 +3513,87 @@ $('pickList').onclick = e => {
   toast(`${PID_MAP[b.dataset.pid][1]}(으)로 바꿨습니다`);
 };
 
+// ───────── 대시보드 스킨: 기본 · 아날로그 · 스포츠 · 디지털 ─────────
+const SKIN_KEY = 'obd_dash_skin_v1';
+const SKINS = [['basic', '기본'], ['analog', '아날로그'], ['sport', '스포츠'], ['digital', '디지털']];
+let dashSkin = LS.get(SKIN_KEY, 'basic');
+function applySkin() {
+  const pg = document.querySelector('.page[data-page="dash"]');
+  SKINS.forEach(([k]) => pg.classList.toggle('dash-' + k, k === dashSkin));
+  $('skinBar').innerHTML = SKINS.map(([k, n]) => `<button data-skin="${k}" class="${k === dashSkin ? 'on' : ''}">${n}</button>`).join('');
+  ['dialSpeed', 'dialRpm'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.skin; });
+  const o = Dash.hist.at(-1) || { speed: 0, rpm: 0 };
+  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm);
+}
+$('skinBar').onclick = e => {
+  const b = e.target.closest('[data-skin]'); if (!b) return;
+  dashSkin = b.dataset.skin; LS.set(SKIN_KEY, dashSkin); applySkin();
+};
+const SPD_MAX = 240, RPM_MAX = 7000, RPM_RED = 6000;
+function skinDial(id, v, kind) {
+  const n = v === '' || v == null ? 0 : Number(v), isR = kind === 'rpm', max = isR ? RPM_MAX : SPD_MAX;
+  if (dashSkin === 'analog') return analogDial(id, n, isR, max);
+  if (dashSkin === 'sport') return sportDial(id, n, isR, max);
+  if (dashSkin === 'digital') return digitalDial(id, n, isR, max);
+  return isR ? drawDial(id, n, 7000, { steps: 14, major: 2, red: 6000, label: x => x / 1000, color: '#38bdf8' })
+             : drawDial(id, n, 200, { steps: 10, major: 2, label: x => x });
+}
+// 아날로그: 바늘이 움직이는 원형 계기 (눈금판은 한 번만 그림)
+function analogDial(id, n, isR, max) {
+  const el = $(id), A0 = Math.PI * 3 / 4, SW = Math.PI * 3 / 2; // 270°
+  if (el.dataset.skin !== 'analog') {
+    el.dataset.skin = 'analog';
+    const steps = isR ? 35 : 48, majorEvery = isR ? 5 : 4, labEvery = isR ? 5 : 8;
+    let s = '';
+    if (isR) s += `<path d="${arcPath(100, 100, 74, A0 + SW * RPM_RED / max, A0 + SW)}" stroke="#dc2626" stroke-width="7" fill="none"/>`;
+    for (let i = 0; i <= steps; i++) {
+      const a = A0 + SW * i / steps, c = Math.cos(a), sn = Math.sin(a), M = i % majorEvery === 0, r1 = 78, r2 = M ? 66 : 72;
+      s += `<line x1="${(100 + r1 * c).toFixed(1)}" y1="${(100 + r1 * sn).toFixed(1)}" x2="${(100 + r2 * c).toFixed(1)}" y2="${(100 + r2 * sn).toFixed(1)}" stroke="${M ? '#f3f4f6' : '#9ca3af'}" stroke-width="${M ? 2.4 : 1.1}"/>`;
+      if (i % labEvery === 0) { const val = max * i / steps; s += `<text x="${(100 + 55 * c).toFixed(1)}" y="${(100 + 55 * sn + 4).toFixed(1)}" fill="#e5e7eb" font-size="${isR ? 12 : 10.5}" font-weight="700" text-anchor="middle">${isR ? val / 1000 : val}</text>`; }
+    }
+    s += `<text x="100" y="${isR ? 78 : 80}" fill="#6b7280" font-size="8" text-anchor="middle" letter-spacing="1">${isR ? 'x1000 r/min' : 'km/h'}</text>`;
+    s += `<g class="needle" id="${id}_n"><path d="M97.6 104 L100 24 L102.4 104 Z" fill="#ef4444"/><path d="M98.5 104 L100 118 L101.5 104 Z" fill="#7f1d1d"/></g><circle cx="100" cy="100" r="8" fill="#1f2937" stroke="#6b7280" stroke-width="1.5"/><circle cx="100" cy="100" r="3" fill="#9ca3af"/>`;
+    el.setAttribute('viewBox', '0 0 200 190'); el.innerHTML = s;
+  }
+  const f = Math.max(0, Math.min(1, n / max)), deg = (A0 + SW * f) * 180 / Math.PI + 90;
+  $(id + '_n').style.transform = `rotate(${deg.toFixed(1)}deg)`;
+}
+// 스포츠: LED 조각으로 된 굵은 호, 회전수는 초록→노랑→빨강
+function sportDial(id, n, isR, max) {
+  const el = $(id), A0 = Math.PI * 5 / 6, SW = Math.PI * 4 / 3, N = 32, f = Math.max(0, Math.min(1, n / max)), lit = Math.round(f * N);
+  if (el.dataset.skin !== 'sport') { el.dataset.skin = 'sport'; el.setAttribute('viewBox', '0 0 200 180'); }
+  let s = '';
+  for (let i = 0; i < N; i++) {
+    const a0 = A0 + SW * i / N + 0.028, a1 = A0 + SW * (i + 1) / N - 0.028, frac = (i + 1) / N;
+    let col = isR ? (frac * max >= RPM_RED ? '#ef4444' : frac > 0.62 ? '#facc15' : '#22c55e') : (frac > 0.75 ? '#f97316' : '#ef4444');
+    const on = i < lit;
+    s += `<path d="${arcPath(100, 100, 78, a0, a1)}" stroke="${on ? col : 'rgba(255,255,255,.07)'}" stroke-width="16" fill="none"${on ? ` style="filter:drop-shadow(0 0 3px ${col})"` : ''}/>`;
+  }
+  const marks = isR ? [0, 2000, 4000, 6000] : [0, 60, 120, 180, 240];
+  for (const m of marks) { const a = A0 + SW * m / max; s += `<text x="${(100 + 58 * Math.cos(a)).toFixed(1)}" y="${(100 + 58 * Math.sin(a) + 4).toFixed(1)}" fill="#6b7280" font-size="10" font-weight="800" font-style="italic" text-anchor="middle">${isR ? m / 1000 : m}</text>`; }
+  el.innerHTML = s;
+}
+// 디지털: 숫자는 LCD 글꼴, 아래에 가로 막대 눈금
+function digitalDial(id, n, isR, max) {
+  const el = $(id), N = 24, f = Math.max(0, Math.min(1, n / max)), lit = Math.round(f * N);
+  if (el.dataset.skin !== 'digital') { el.dataset.skin = 'digital'; el.setAttribute('viewBox', '0 0 200 180'); }
+  let s = '';
+  const w = 160 / N;
+  for (let i = 0; i < N; i++) {
+    const h = 8 + i * 1.1, x = 20 + i * w, on = i < lit, red = isR && (i + 1) / N * max >= RPM_RED;
+    s += `<rect x="${x.toFixed(1)}" y="${(168 - h).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${on ? (red ? '#f87171' : '#86efac') : 'rgba(134,239,172,.1)'}"${on ? ` style="filter:drop-shadow(0 0 2px ${red ? '#f87171' : '#86efac'})"` : ''}/>`;
+  }
+  el.innerHTML = s;
+}
+// 시프트 라이트 (스포츠 스킨)
+function shiftLight(rpm) {
+  const box = $('shiftLt'); if (dashSkin !== 'sport') return;
+  if (!box.children.length) box.innerHTML = '<i></i>'.repeat(10);
+  const r = Number(rpm) || 0, start = 3500, lit = Math.max(0, Math.min(10, Math.round((r - start) / (RPM_RED - start) * 10)));
+  [...box.children].forEach((x, i) => (x.className = i < lit ? (i < 4 ? 'lg' : i < 7 ? 'ly' : 'lr') : ''));
+  box.classList.toggle('flash', r >= RPM_RED);
+}
+applySkin();
 // 연비 추정 (MAF 센서가 없는 차: 흡기압·RPM·흡기 온도로 공기량 계산)
 function engineLiters() {
   const c = Car.load(), m = `${c.engine || ''} ${c.sub || ''} ${c.name || ''}`.match(/(\d\.\d)/);
