@@ -179,6 +179,51 @@
   .dash-sport .shiftlt { display:flex; }
   .shiftlt i.lg { background:#22c55e; box-shadow:0 0 8px #22c55e; } .shiftlt i.ly { background:#facc15; box-shadow:0 0 8px #facc15; } .shiftlt i.lr { background:#ef4444; box-shadow:0 0 10px #ef4444; }
   .shiftlt.flash i { animation:sflash .18s steps(2) infinite; } @keyframes sflash { 50% { opacity:.15; } }
+  .diagbox { display:none; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px; }
+  .dash-diag .diagbox { display:grid; } .dash-diag .big { display:none; }
+  .dg { background:var(--card); border-radius:12px; padding:9px 10px; border:1px solid transparent; }
+  .dg.main { grid-column:1/-1; padding:12px 14px; }
+  .dg .n { font-size:11.5px; color:var(--muted); }
+  .dg .v { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .dg.main .v { font-size:44px; }
+  .dg .v small { font-size:11px; color:var(--muted); font-weight:500; margin-left:2px; }
+  .dg.good .v { color:#4ade80; } .dg.warn .v { color:#facc15; } .dg.bad .v { color:#f87171; }
+  .dg.warn { border-color:rgba(250,204,21,.3); } .dg.bad { border-color:rgba(248,113,113,.45); }
+  .dg .m { margin-top:6px; font-size:13px; font-weight:700; color:var(--muted); } .dg .m.good { color:#4ade80; } .dg .m.warn { color:#facc15; } .dg .m.bad { color:#f87171; }
+  .zbar { position:relative; height:8px; border-radius:4px; background:rgba(255,255,255,.07); margin-top:8px; }
+  .zbar::after { content:''; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; background:rgba(255,255,255,.4); }
+  .zbar i { position:absolute; top:0; bottom:0; border-radius:4px; background:currentColor; }
+  .dg.good .zbar { color:#4ade80; } .dg.warn .zbar { color:#facc15; } .dg.bad .zbar { color:#f87171; } .dg .zbar { color:#60a5fa; }
+  /* 독일 세단 · 클래식 크롬 (아날로그 계열) */
+  .dash-german .dial { background:radial-gradient(circle at 50% 40%, #16181c 0%, #070809 70%); box-shadow:inset 0 0 0 2px #d1d5db, inset 0 0 0 4px #4b5563, inset 0 0 0 6px #0b0b0d, 0 4px 14px rgba(0,0,0,.6); border-radius:50% 50% 18px 18px; }
+  .dash-chrome .dial { background:radial-gradient(circle at 50% 38%, #ffffff 0%, #f1efe8 55%, #d9d6cc 100%); box-shadow:inset 0 0 0 4px #e5e7eb, inset 0 0 0 6px #9ca3af, inset 0 0 0 9px #f3f4f6, 0 4px 14px rgba(0,0,0,.5); border-radius:50% 50% 18px 18px; }
+  .dash-german .dial .num, .dash-chrome .dial .num { top:auto; bottom:30px; font-size:17px; font-weight:700; display:inline-block; left:50%; right:auto; transform:translateX(-50%); padding:2px 8px; border-radius:6px; }
+  .dash-german .dial .num { color:#fff; background:#000; border:1px solid #4b5563; font-weight:500; }
+  .dash-chrome .dial .num { color:#111; background:#e7e5df; border:1px solid #9ca3af; }
+  .dash-german .dial .unit, .dash-chrome .dial .unit { top:auto; bottom:52px; font-size:10px; }
+  .dash-german .dial .unit, .dash-german .dial .lab { color:#cbd5e1; } .dash-chrome .dial .unit { color:#57534e; } .dash-chrome .dial .lab { color:#44403c; font-weight:700; }
+  /* 레이싱 */
+  .dash-racing .shiftlt { display:flex; }
+  .dash-racing .dial { background:linear-gradient(180deg,#141414,#0a0a0a); box-shadow:inset 0 0 0 1px #333; border-radius:10px; }
+  .dash-racing .dial .num { font-family:ui-monospace,"Courier New",monospace; font-weight:800; }
+  .dash-racing #dialSpeed ~ .num { top:auto; bottom:46px; font-size:20px; color:#e5e5e5; }
+  .dash-racing #dialSpeed ~ .unit { top:auto; bottom:30px; }
+  .dash-racing #dialRpm ~ .num { top:34%; font-size:38px; color:#fff; }
+  .dash-racing #dialRpm ~ .unit { top:58%; }
+  .dash-racing .dial .lab { color:#a3a3a3; letter-spacing:1px; }
+  /* 레트로 VFD */
+  .dash-vfd .dial, .dash-vfd .mini { background:#03121a; box-shadow:inset 0 0 0 1px #155e75, inset 0 0 40px rgba(34,211,238,.06); }
+  .dash-vfd .dial .num, .dash-vfd .mini .v { font-family:"Courier New",ui-monospace,monospace; font-weight:700; color:#67e8f9; text-shadow:0 0 8px rgba(103,232,249,.85); }
+  .dash-vfd #dialRpm ~ .num { color:#fdba74; text-shadow:0 0 8px rgba(253,186,116,.85); }
+  .dash-vfd .dial .num { font-size:44px; top:30%; letter-spacing:3px; }
+  .dash-vfd .dial .unit { top:60%; }
+  .dash-vfd .dial .unit, .dash-vfd .dial .lab, .dash-vfd .mini .n, .dash-vfd .mini .v small { color:#22d3ee; font-family:"Courier New",ui-monospace,monospace; opacity:.85; }
+  /* 사이버 네온 */
+  .dash-neon .dial, .dash-neon .mini { background:radial-gradient(circle at 50% 0%, #1e1035 0%, #0a0614 70%); box-shadow:inset 0 0 0 1px rgba(168,85,247,.4), 0 0 18px rgba(168,85,247,.12); }
+  .dash-neon .dial .num { color:#f5f3ff; text-shadow:0 0 6px #a855f7, 0 0 16px #a855f7; font-size:34px; }
+  .dash-neon .dial .unit { color:#67e8f9; text-shadow:0 0 6px #22d3ee; }
+  .dash-neon .dial .lab, .dash-neon .mini .n { color:#c4b5fd; }
+  .dash-neon .mini .v { color:#f5f3ff; text-shadow:0 0 6px rgba(168,85,247,.8); }
   /* 아날로그 */
   .dash-analog .dial { background:radial-gradient(circle at 50% 42%, #2a2f38 0%, #151920 62%, #0d1015 100%); box-shadow:inset 0 0 0 3px #4b5563, inset 0 0 0 6px #1f2430, 0 4px 14px rgba(0,0,0,.5); border-radius:50% 50% 18px 18px; }
   .dash-analog .dial .num { top:auto; bottom:30px; font-size:17px; font-weight:700; color:#e5e7eb; background:#0b0d11; border:1px solid #374151; border-radius:6px; display:inline-block; left:50%; right:auto; transform:translateX(-50%); padding:2px 8px; }
@@ -663,6 +708,7 @@
     <div class="dial"><svg class="arc" viewBox="0 0 200 180" id="dialRpm"></svg><div class="num" id="vRpm">-</div><div class="unit">rpm</div><div class="lab">엔진 회전수</div></div>
   </div>
 
+  <div class="diagbox" id="diagBox"></div>
   <div class="minis" id="minis"></div>
 
   <div class="card">
@@ -2093,7 +2139,7 @@ function dashFeed(o) {
   if (!Dash.on || !dashVisible()) return; // 다른 탭이면 그리기 생략
   $('vSpeed').textContent = o.speed === '' ? '-' : o.speed;
   $('vRpm').textContent = o.rpm === '' ? '-' : o.rpm;
-  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm);
+  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm); diagFeed(o);
   const L = dashLayout();
   L.minis.forEach((pid, i) => { const v = o[dKey(pid)]; setMini('mini_' + i, dFmt(pid, v), PID_MAP[pid]?.[3] || '', v === '' || v == null ? '' : dClass(pid, v)); });
   L.sparks.forEach((pid, i) => {
@@ -3127,7 +3173,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-31c';
+const APP_VER = '2026-12-31d';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3522,16 +3568,19 @@ $('pickList').onclick = e => {
 
 // ───────── 대시보드 스킨: 기본 · 아날로그 · 스포츠 · 디지털 ─────────
 const SKIN_KEY = 'obd_dash_skin_v1';
-const SKINS = [['basic', '기본', '파란 호', '#3b82f6'], ['analog', '아날로그', '바늘 계기', '#9ca3af'], ['sport', '스포츠', 'LED·시프트 라이트', '#ef4444'], ['digital', '디지털', 'LCD', '#86efac']];
+const SKINS = [['basic', '기본', '파란 호', '#3b82f6'], ['diag', '진단 전문가', '연료 보정·퍼지', '#f59e0b'], ['analog', '아날로그', '바늘 계기', '#9ca3af'],
+  ['german', '독일 세단', '흰 숫자·은색 테두리', '#e5e7eb'], ['chrome', '클래식 크롬', '흰 계기판', '#f5f5f0'], ['sport', '스포츠', 'LED·시프트 라이트', '#ef4444'],
+  ['racing', '레이싱', '기어·가속도', '#fbbf24'], ['digital', '디지털', 'LCD', '#86efac'], ['vfd', '레트로 VFD', '형광 막대', '#22d3ee'], ['neon', '사이버 네온', '보라·청록 빛', '#c084fc']];
 let dashSkin = LS.get(SKIN_KEY, 'basic');
 function applySkin() {
   const pg = document.querySelector('.page[data-page="dash"]');
   SKINS.forEach(([k]) => pg.classList.toggle('dash-' + k, k === dashSkin));
   $('skinBar').innerHTML = SKINS.map(([k, n, d, c]) => `<button data-skin="${k}" class="${k === dashSkin ? 'on' : ''}"><i style="background:${c}"></i>${n}<small>${d}</small></button>`).join('');
   $('dSkinT').textContent = (SKINS.find(x => x[0] === dashSkin) || SKINS[0])[1];
-  ['dialSpeed', 'dialRpm'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.skin; });
+  ['dialSpeed', 'dialRpm'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.skin; $(id).setAttribute('viewBox', '0 0 200 180'); });
+  $('shiftLt').innerHTML = '';
   const o = Dash.hist.at(-1) || { speed: 0, rpm: 0 };
-  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm);
+  skinDial('dialSpeed', o.speed, 'speed'); skinDial('dialRpm', o.rpm, 'rpm'); shiftLight(o.rpm); diagFeed(o);
 }
 $('skinBar').onclick = e => {
   const b = e.target.closest('[data-skin]'); if (!b) return;
@@ -3542,27 +3591,35 @@ document.addEventListener('click', e => { if (!e.target.closest('.skinwrap')) $(
 const SPD_MAX = 240, RPM_MAX = 7000, RPM_RED = 6000;
 function skinDial(id, v, kind) {
   const n = v === '' || v == null ? 0 : Number(v), isR = kind === 'rpm', max = isR ? RPM_MAX : SPD_MAX;
-  if (dashSkin === 'analog') return analogDial(id, n, isR, max);
+  if (dashSkin === 'analog' || dashSkin === 'german' || dashSkin === 'chrome') return analogDial(id, n, isR, max);
   if (dashSkin === 'sport') return sportDial(id, n, isR, max);
-  if (dashSkin === 'digital') return digitalDial(id, n, isR, max);
+  if (dashSkin === 'digital' || dashSkin === 'vfd') return digitalDial(id, n, isR, max);
+  if (dashSkin === 'neon') return neonDial(id, n, isR, max);
+  if (dashSkin === 'racing') return racingDial(id, n, isR, max);
+  if (dashSkin === 'diag') return;
   return isR ? drawDial(id, n, 7000, { steps: 14, major: 2, red: 6000, label: x => x / 1000, color: '#38bdf8' })
              : drawDial(id, n, 200, { steps: 10, major: 2, label: x => x });
 }
 // 아날로그: 바늘이 움직이는 원형 계기 (눈금판은 한 번만 그림)
+const ANALOG_T = {
+  analog: { tk: '#f3f4f6', tk2: '#9ca3af', lab: '#e5e7eb', sub: '#6b7280', nd: '#ef4444', nd2: '#7f1d1d', hub: '#1f2937', hubS: '#6b7280', red: '#dc2626', fw: 700 },
+  german: { tk: '#ffffff', tk2: '#cbd5e1', lab: '#ffffff', sub: '#94a3b8', nd: '#f8fafc', nd2: '#ef4444', hub: '#0b0b0d', hubS: '#cbd5e1', red: '#b91c1c', fw: 400 },
+  chrome: { tk: '#111827', tk2: '#4b5563', lab: '#111827', sub: '#6b7280', nd: '#dc2626', nd2: '#111827', hub: '#d1d5db', hubS: '#6b7280', red: '#dc2626', fw: 800 },
+};
 function analogDial(id, n, isR, max) {
-  const el = $(id), A0 = Math.PI * 3 / 4, SW = Math.PI * 3 / 2; // 270°
-  if (el.dataset.skin !== 'analog') {
-    el.dataset.skin = 'analog';
+  const el = $(id), A0 = Math.PI * 3 / 4, SW = Math.PI * 3 / 2, T = ANALOG_T[dashSkin] || ANALOG_T.analog; // 270°
+  if (el.dataset.skin !== dashSkin) {
+    el.dataset.skin = dashSkin;
     const steps = isR ? 35 : 48, majorEvery = isR ? 5 : 4, labEvery = isR ? 5 : 8;
     let s = '';
-    if (isR) s += `<path d="${arcPath(100, 100, 74, A0 + SW * RPM_RED / max, A0 + SW)}" stroke="#dc2626" stroke-width="7" fill="none"/>`;
+    if (isR) s += `<path d="${arcPath(100, 100, 74, A0 + SW * RPM_RED / max, A0 + SW)}" stroke="${T.red}" stroke-width="7" fill="none"/>`;
     for (let i = 0; i <= steps; i++) {
       const a = A0 + SW * i / steps, c = Math.cos(a), sn = Math.sin(a), M = i % majorEvery === 0, r1 = 78, r2 = M ? 66 : 72;
-      s += `<line x1="${(100 + r1 * c).toFixed(1)}" y1="${(100 + r1 * sn).toFixed(1)}" x2="${(100 + r2 * c).toFixed(1)}" y2="${(100 + r2 * sn).toFixed(1)}" stroke="${M ? '#f3f4f6' : '#9ca3af'}" stroke-width="${M ? 2.4 : 1.1}"/>`;
-      if (i % labEvery === 0) { const val = max * i / steps; s += `<text x="${(100 + 55 * c).toFixed(1)}" y="${(100 + 55 * sn + 4).toFixed(1)}" fill="#e5e7eb" font-size="${isR ? 12 : 10.5}" font-weight="700" text-anchor="middle">${isR ? val / 1000 : val}</text>`; }
+      s += `<line x1="${(100 + r1 * c).toFixed(1)}" y1="${(100 + r1 * sn).toFixed(1)}" x2="${(100 + r2 * c).toFixed(1)}" y2="${(100 + r2 * sn).toFixed(1)}" stroke="${M ? T.tk : T.tk2}" stroke-width="${M ? 2.4 : 1.1}"/>`;
+      if (i % labEvery === 0) { const val = max * i / steps; s += `<text x="${(100 + 55 * c).toFixed(1)}" y="${(100 + 55 * sn + 4).toFixed(1)}" fill="${T.lab}" font-size="${isR ? 12.5 : 10.5}" font-weight="${T.fw}" text-anchor="middle">${isR ? val / 1000 : val}</text>`; }
     }
-    s += `<text x="100" y="${isR ? 78 : 80}" fill="#6b7280" font-size="8" text-anchor="middle" letter-spacing="1">${isR ? 'x1000 r/min' : 'km/h'}</text>`;
-    s += `<g class="needle" id="${id}_n"><path d="M97.6 104 L100 24 L102.4 104 Z" fill="#ef4444"/><path d="M98.5 104 L100 118 L101.5 104 Z" fill="#7f1d1d"/></g><circle cx="100" cy="100" r="8" fill="#1f2937" stroke="#6b7280" stroke-width="1.5"/><circle cx="100" cy="100" r="3" fill="#9ca3af"/>`;
+    s += `<text x="100" y="${isR ? 78 : 80}" fill="${T.sub}" font-size="8" text-anchor="middle" letter-spacing="1">${isR ? 'x1000 r/min' : 'km/h'}</text>`;
+    s += `<g class="needle" id="${id}_n"><path d="M97.6 104 L100 24 L102.4 104 Z" fill="${T.nd}"/><path d="M98.5 104 L100 118 L101.5 104 Z" fill="${T.nd2}"/></g><circle cx="100" cy="100" r="8" fill="${T.hub}" stroke="${T.hubS}" stroke-width="1.5"/><circle cx="100" cy="100" r="3" fill="${T.hubS}"/>`;
     el.setAttribute('viewBox', '0 0 200 190'); el.innerHTML = s;
   }
   const f = Math.max(0, Math.min(1, n / max)), deg = (A0 + SW * f) * 180 / Math.PI + 90;
@@ -3586,18 +3643,100 @@ function sportDial(id, n, isR, max) {
 // 디지털: 숫자는 LCD 글꼴, 아래에 가로 막대 눈금
 function digitalDial(id, n, isR, max) {
   const el = $(id), N = 24, f = Math.max(0, Math.min(1, n / max)), lit = Math.round(f * N);
-  if (el.dataset.skin !== 'digital') { el.dataset.skin = 'digital'; el.setAttribute('viewBox', '0 0 200 180'); }
+  if (el.dataset.skin !== dashSkin) { el.dataset.skin = dashSkin; el.setAttribute('viewBox', '0 0 200 180'); }
   let s = '';
-  const w = 160 / N;
+  const w = 160 / N, vfd = dashSkin === 'vfd', on1 = vfd ? (isR ? '#fb923c' : '#22d3ee') : '#86efac', redC = vfd ? '#f43f5e' : '#f87171', off = vfd ? 'rgba(34,211,238,.09)' : 'rgba(134,239,172,.1)';
   for (let i = 0; i < N; i++) {
     const h = 8 + i * 1.1, x = 20 + i * w, on = i < lit, red = isR && (i + 1) / N * max >= RPM_RED;
-    s += `<rect x="${x.toFixed(1)}" y="${(168 - h).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${on ? (red ? '#f87171' : '#86efac') : 'rgba(134,239,172,.1)'}"${on ? ` style="filter:drop-shadow(0 0 2px ${red ? '#f87171' : '#86efac'})"` : ''}/>`;
+    s += `<rect x="${x.toFixed(1)}" y="${(168 - h).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${on ? (red ? redC : on1) : off}"${on ? ` style="filter:drop-shadow(0 0 ${vfd ? 4 : 2}px ${red ? redC : on1})"` : ''}/>`;
   }
   el.innerHTML = s;
 }
-// 시프트 라이트 (스포츠 스킨)
+// 사이버 네온: 그라데이션으로 빛나는 얇은 호
+function neonDial(id, n, isR, max) {
+  const el = $(id), A0 = Math.PI * 5 / 6, SW = Math.PI * 4 / 3, f = Math.max(0, Math.min(1, n / max));
+  if (el.dataset.skin !== 'neon') {
+    el.dataset.skin = 'neon'; el.setAttribute('viewBox', '0 0 200 180');
+    let dots = '';
+    for (let i = 0; i <= 20; i++) { const a = A0 + SW * i / 20; dots += `<circle cx="${(100 + 64 * Math.cos(a)).toFixed(1)}" cy="${(100 + 64 * Math.sin(a)).toFixed(1)}" r="${i % 5 ? 1 : 2}" fill="${i % 5 ? 'rgba(192,132,252,.45)' : '#e9d5ff'}"/>`; }
+    el.innerHTML = `<defs><linearGradient id="${id}_g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+      <filter id="${id}_f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <path d="${arcPath(100, 100, 78, A0, A0 + SW)}" stroke="rgba(168,85,247,.16)" stroke-width="6" fill="none" stroke-linecap="round"/>${dots}<path id="${id}_v" stroke="url(#${id}_g)" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#${id}_f)"/>
+      <circle id="${id}_p" r="5" fill="#fff" filter="url(#${id}_f)"/>`;
+  }
+  const a1 = A0 + SW * Math.max(0.004, f);
+  $(id + '_v').setAttribute('d', arcPath(100, 100, 78, A0, a1));
+  $(id + '_p').setAttribute('cx', (100 + 78 * Math.cos(a1)).toFixed(1)); $(id + '_p').setAttribute('cy', (100 + 78 * Math.sin(a1)).toFixed(1));
+}
+// 레이싱: 왼쪽은 추정 기어, 오른쪽은 회전수 막대 + 가속도
+const GEAR_R = [[1, 110, 200], [2, 62, 80], [3, 42, 50], [4, 31, 37], [5, 23, 27], [6, 17, 21]]; // rpm÷속도 (09G 자동 6단 기준)
+let lastGear = '-';
+function gearEst(spd, rpm) {
+  if (!(spd > 4) || !(rpm > 400)) return spd > 4 ? lastGear : 'N';
+  const q = rpm / spd, g = GEAR_R.find(([, lo, hi]) => q >= lo && q <= hi);
+  if (g) lastGear = String(g[0]);
+  return lastGear;
+}
+function accelG() {
+  const h = Dash.hist, last = h.at(-1);
+  if (!last || last.speed === '' || last.speed == null) return null;
+  for (let i = h.length - 2; i >= 0; i--) {
+    const dt = last.t - h[i].t;
+    if (dt >= 0.9) return h[i].speed === '' ? null : (last.speed - h[i].speed) / 3.6 / dt / 9.81;
+  }
+  return null;
+}
+function racingDial(id, n, isR, max) {
+  const el = $(id);
+  if (el.dataset.skin !== 'racing') { el.dataset.skin = 'racing'; el.setAttribute('viewBox', '0 0 200 180'); }
+  const last = Dash.hist.at(-1) || {};
+  if (!isR) {
+    const g = gearEst(Number(last.speed), Number(last.rpm));
+    el.innerHTML = `<text x="100" y="24" fill="#a3a3a3" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="2">GEAR (추정)</text>
+      <text x="100" y="112" fill="#fbbf24" font-size="92" font-weight="900" font-style="italic" text-anchor="middle" style="filter:drop-shadow(0 0 8px rgba(251,191,36,.5))">${g}</text>`;
+    return;
+  }
+  const N = 20, f = Math.max(0, Math.min(1, n / max)), lit = Math.round(f * N), w = 180 / N;
+  let s = '';
+  for (let i = 0; i < N; i++) {
+    const fr = (i + 1) / N * max, col = fr >= RPM_RED ? '#3b82f6' : fr >= 5000 ? '#ef4444' : fr >= 3500 ? '#facc15' : '#22c55e', on = i < lit;
+    s += `<rect x="${(10 + i * w).toFixed(1)}" y="14" width="${(w - 2).toFixed(1)}" height="20" rx="2" fill="${on ? col : 'rgba(255,255,255,.07)'}"${on ? ` style="filter:drop-shadow(0 0 3px ${col})"` : ''}/>`;
+  }
+  const ag = accelG();
+  s += `<text x="100" y="168" fill="${ag == null ? '#737373' : ag > 0.05 ? '#4ade80' : ag < -0.05 ? '#f87171' : '#d4d4d4'}" font-size="15" font-weight="800" text-anchor="middle" font-variant-numeric="tabular-nums">${ag == null ? '- G' : (ag >= 0 ? '+' : '') + ag.toFixed(2) + ' G'}</text>`;
+  el.innerHTML = s;
+}
+// 진단 전문가: 연료 보정·퍼지·MAP·냉각수를 크게
+function diagFeed(o) {
+  if (dashSkin !== 'diag') return;
+  const num = v => (v === '' || v == null ? null : Number(v));
+  const st = num(o.stft), lt = num(o.ltft), tot = st != null && lt != null ? +(st + lt).toFixed(1) : null, ect = num(o.ect), map = num(o.map), pg = num(o.purge), rpm = num(o.rpm);
+  const cut = st === 0 && lt != null && lt < -20;
+  const cls = v => (v == null ? '' : Math.abs(v) > 20 ? 'bad' : Math.abs(v) > 10 ? 'warn' : 'good');
+  const sg = v => (v == null ? '-' : (v > 0 ? '+' : '') + v);
+  const bar = v => { if (v == null) return ''; const x = Math.max(-40, Math.min(40, v)); return `<div class="zbar"><i style="${x >= 0 ? `left:50%;width:${x / 80 * 100}%` : `right:50%;width:${-x / 80 * 100}%`}"></i></div>`; };
+  let msg = '판단 중…', mc = '';
+  if (ect != null && ect < 75) { msg = `엔진 예열 중 (${ect}℃) — 보정값 판단 보류`; }
+  else if (cut) { msg = '감속 연료 차단 중 — 보정값 무시'; }
+  else if (tot != null && map != null) {
+    if (map <= 34 && tot >= 15) { msg = '저부하 희박 — 흡기 누설·퍼지 경로 의심'; mc = 'warn'; }
+    else if (map <= 34 && tot <= -15) { msg = '저부하 농후 — 퍼지 밸브·연료 압력 의심'; mc = 'warn'; }
+    else if (Math.abs(tot) > 25) { msg = '보정 한계 근접 — 점검 필요'; mc = 'bad'; }
+    else if (Math.abs(tot) <= 10) { msg = '연료 보정 정상 범위'; mc = 'good'; }
+    else { msg = '보정이 약간 큼 — 추세 관찰'; mc = 'warn'; }
+  }
+  $('diagBox').innerHTML = `
+    <div class="dg main ${cut ? '' : cls(tot)}"><div class="n">연료 보정 합계 (단기+장기)</div><div class="v">${cut ? '차단' : sg(tot)}<small>%</small></div>${cut ? '' : bar(tot)}<div class="m ${mc}">${msg}</div></div>
+    <div class="dg ${cut ? '' : cls(st)}"><div class="n">단기 보정</div><div class="v">${sg(st)}<small>%</small></div></div>
+    <div class="dg ${cut ? '' : cls(lt)}"><div class="n">장기 보정</div><div class="v">${sg(lt)}<small>%</small></div></div>
+    <div class="dg"><div class="n">퍼지 밸브</div><div class="v">${pg ?? '-'}<small>%</small></div></div>
+    <div class="dg"><div class="n">흡기압 MAP</div><div class="v">${map ?? '-'}<small>kPa</small></div></div>
+    <div class="dg ${ect == null ? '' : ect > 112 ? 'bad' : ect < 80 ? 'warn' : 'good'}"><div class="n">냉각수</div><div class="v">${ect ?? '-'}<small>℃</small></div></div>
+    <div class="dg"><div class="n">RPM · 속도</div><div class="v">${rpm ?? '-'}<small> · ${o.speed === '' ? '-' : o.speed} km/h</small></div></div>`;
+}
+// 시프트 라이트 (스포츠·레이싱 스킨)
 function shiftLight(rpm) {
-  const box = $('shiftLt'); if (dashSkin !== 'sport') return;
+  const box = $('shiftLt'); if (dashSkin !== 'sport' && dashSkin !== 'racing') return;
   if (!box.children.length) box.innerHTML = '<i></i>'.repeat(10);
   const r = Number(rpm) || 0, start = 3500, lit = Math.max(0, Math.min(10, Math.round((r - start) / (RPM_RED - start) * 10)));
   [...box.children].forEach((x, i) => (x.className = i < lit ? (i < 4 ? 'lg' : i < 7 ? 'ly' : 'lr') : ''));
