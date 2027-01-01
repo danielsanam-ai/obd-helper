@@ -680,6 +680,7 @@
   <button class="back" data-go-btn="home"><svg><use href="#i-chev"/></svg>홈</button>
   <div class="carhero" style="background:linear-gradient(135deg,#7f1d1d,#ea580c)"><div class="ic"><svg><use href="#t-ana"/></svg></div>
     <div id="anaSum"><b>고장 분석</b><span>저장된 기록으로 원인과 조치를 알려 드립니다</span></div></div>
+  <div id="sysBox"></div>
   <details class="card symcard" id="symCard" open>
     <summary><h2 style="margin:0"><svg><use href="#i-flag"/></svg>내 증상 알려 주기<span class="act hint" style="font-weight:400;font-size:12px">눌러서 고르세요</span></h2></summary>
     <div id="symQ" style="margin-top:10px"></div>
@@ -3173,7 +3174,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2026-12-31d';
+const APP_VER = '2027-01-01';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -4020,8 +4021,198 @@ function analyze() {
   return { P, S, T, SR: symAnalyze(), n: { sessions: Store.load().length, health: D.hist.length, drives: D.drives.length, marks: M.length } };
 }
 
+// ───────── 시스템별 자동 진단: 기록에서 계산할 수 있는 모든 점검 ─────────
+function dRows(d) { // 주행 기록 → 이름 붙은 숫자 행
+  const ix = k => d.cols.indexOf(k) + 1, I = { v: ix('speed'), rpm: ix('rpm'), map: ix('map'), tps: ix('tps'), load: ix('load'), st: ix('stft'), lt: ix('ltft'), ect: ix('ect'), pg: ix('purge') };
+  const n = (r, i) => (i ? (r[i] === '' || r[i] == null ? NaN : +r[i]) : NaN);
+  return d.rows.map(r => ({ t: +r[0], v: n(r, I.v), rpm: n(r, I.rpm), map: n(r, I.map), tps: n(r, I.tps), load: n(r, I.load), st: n(r, I.st), lt: n(r, I.lt), ect: n(r, I.ect), pg: n(r, I.pg) }));
+}
+const dMean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
+const dSd = a => { const m = dMean(a); return a.length > 1 ? Math.sqrt(dMean(a.map(x => (x - m) ** 2))) : NaN; };
+const dMedian = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+const dSgn = v => (isNaN(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(1));
+const dTime = d => fmtTime(d.start).slice(0, -3);
+const isCut = r => r.st === 0 && r.lt < -20; // 감속 연료 차단 중 가짜 값
+function sysDiag(D) {
+  const out = [], drives = D.drives.slice(-15), add = (o) => out.push(o);
+  const per = drives.map(d => {
+    const R = dRows(d).filter(r => !isNaN(r.st) && !isNaN(r.lt)), W = R.filter(r => r.ect >= 75 && !isCut(r) && r.rpm > 400);
+    const lo = W.filter(r => r.map <= 34), hi = W.filter(r => r.map >= 55);
+    return { d, R, W, min: R.length ? R.at(-1).t / 60 : 0, lo: dMean(lo.map(r => r.st + r.lt)), hi: dMean(hi.map(r => r.st + r.lt)), nlo: lo.length, nhi: hi.length, loLt: dMean(lo.map(r => r.lt)) };
+  }).filter(p => p.W.length >= 30);
+
+  // 1) 연료 보정 — 부하별 패턴
+  if (per.length) {
+    const last = per.slice(-6), lo = dMean(last.filter(p => p.nlo >= 15).map(p => p.lo)), hi = dMean(last.filter(p => p.nhi >= 10).map(p => p.hi));
+    const bad = last.filter(p => Math.abs(p.lo) >= 15 || Math.abs(p.hi) >= 15), okN = last.length - bad.length;
+    const ev = last.map(p => `${dTime(p.d)} (${p.min.toFixed(0)}분): 저부하 ${dSgn(p.lo)}% · 고부하 ${dSgn(p.hi)}%`);
+    let st = 'ok', title = '연료 보정 정상', sum = `최근 주행 저부하 ${dSgn(lo)}%, 고부하 ${dSgn(hi)}% — ±10% 안`, act = [];
+    if (!isNaN(lo) && lo >= 15 && (isNaN(hi) || hi < lo - 7)) { st = lo >= 25 ? 'bad' : 'warn'; title = '공회전·저부하에서 희박 (흡기 누설형)'; sum = `저부하 ${dSgn(lo)}%, 고부하 ${dSgn(hi)}% — 공기가 적게 필요할 때 더 크게 벌어지는 건 계산되지 않은 공기가 새어 드는 전형적 모습`; act = ['퍼지 밸브와 흡기 사이 호스·클램프 확인 (아래 퍼지 항목 참고)', 'PCV(헤드 커버)·오일 캡·진공 호스·흡기 가스켓 스모크 테스트', 'MAP 센서 커넥터 접촉']; }
+    else if (!isNaN(lo) && lo <= -15 && (isNaN(hi) || hi > lo + 7)) { st = lo <= -25 ? 'bad' : 'warn'; title = '공회전·저부하에서 농후 (증기 유입형)'; sum = `저부하 ${dSgn(lo)}%, 고부하 ${dSgn(hi)}% — 연료 증기가 흡기로 들어오는 모습`; act = ['퍼지 밸브(N80) 열림 고착 점검·교체', '캐니스터 과충전(주유 때 더 넣기) 여부', '인젝터 누설은 냉간 시동 직후 농후로 구분']; }
+    else if (!isNaN(lo) && !isNaN(hi) && lo >= 12 && hi >= 12) { st = 'warn'; title = '전 구간 희박 (연료 공급 부족형)'; sum = `저부하 ${dSgn(lo)}%, 고부하 ${dSgn(hi)}% — 부하와 상관없이 연료가 모자람`; act = ['연료 압력 측정 (펌프·필터·조절기)', 'MAP 센서가 실제보다 낮게 읽는지 (키 ON 시 대기압과 비교)', '인젝터 막힘']; }
+    else if (!isNaN(lo) && !isNaN(hi) && lo <= -12 && hi <= -12) { st = 'warn'; title = '전 구간 농후 (연료 과다형)'; sum = `저부하 ${dSgn(lo)}%, 고부하 ${dSgn(hi)}%`; act = ['연료 압력 과다·조절기', '인젝터 누설', 'MAP 센서가 높게 읽는지']; }
+    else if (Math.max(Math.abs(lo) || 0, Math.abs(hi) || 0) > 10) { st = 'info'; title = '연료 보정 약간 큼'; act = ['추세 관찰']; }
+    if (bad.length && okN) sum += ` · 최근 ${last.length}번 중 ${bad.length}번만 벗어남 → 간헐적 (진동·온도에 따라 열리는 곳이나 가끔 붙는 밸브)`;
+    add({ sys: '연료', st, title, sum, ev, act });
+  }
+
+  // 2) 퍼지 밸브 영향 — 퍼지 닫힘 대비 열림 때 단기 보정
+  { const leanP = per.filter(p => p.lo >= 15 && p.W.some(r => !isNaN(r.pg))), base = leanP.length ? leanP : per;
+    const W = base.flatMap(p => p.W).filter(r => !isNaN(r.pg) && r.map <= 40);
+    const off = W.filter(r => r.pg < 1), on = W.filter(r => r.pg >= 10);
+    if (W.length >= 60) {
+      const a = dMean(off.map(r => r.st)), b = dMean(on.map(r => r.st)), diff = b - a;
+      const lean = per.filter(p => p.lo >= 15 && p.W.some(r => !isNaN(r.pg)));
+      let st = 'ok', title = '퍼지 작동 정상', sum = `${leanP.length ? `희박했던 주행 ${leanP.length}개에서 ` : ''}퍼지 닫힘 ${off.length}회 단기 보정 ${dSgn(a)}% / 열림(10%↑) ${on.length}회 ${dSgn(b)}% — 차이 ${dSgn(diff)}%p`, act = [];
+      const enough = off.length >= 40 && on.length >= 40;
+      if (diff >= 4) { st = enough ? 'warn' : 'info'; title = '퍼지가 열릴 때 희박해짐 — 퍼지 경로로 공기 유입'; act = ['새 퍼지 밸브와 흡기 쪽 호스·클램프, 캐니스터 쪽 호스 균열', '캐니스터 통기 쪽(막힘·파손) 점검', '확인: 엔진 켠 채 퍼지→흡기 호스를 10초 막았을 때 단기 보정이 − 쪽으로 움직이면 확정']; }
+      else if (diff <= -6) { st = enough ? 'warn' : 'info'; title = '퍼지가 열릴 때 크게 농후해짐 — 증기 과다'; act = ['캐니스터 과충전(주유 때 더 넣기)', '주유 직후인지 확인', '퍼지 밸브 닫힘 불량은 퍼지 0%에서도 농후한지로 구분']; }
+      if (!enough) { sum += ` · 표본이 적어 확정 전 (닫힘·열림 각각 40회 이상 필요)`; if (st === 'ok') { st = 'info'; title = '퍼지 영향 판단 보류'; } }
+      if (leanP.length && Math.abs(diff) < 3 && enough) { st = 'info'; title = '희박은 퍼지와 무관 — 다른 흡기 누설'; act = ['PCV·오일 캡·진공 호스·흡기 가스켓 스모크 테스트', 'MAP 센서 커넥터']; }
+      add({ sys: '증발가스·퍼지', st, title, sum, ev: [`퍼지 기록이 있는 주행 ${per.filter(p => p.W.some(r => !isNaN(r.pg))).length}개 (그중 희박 ${leanP.length}개), 분석 표본 ${W.length}개`, '희박한 날 기록이 쌓일수록 정확해집니다'], act });
+    } else if (per.length) add({ sys: '증발가스·퍼지', st: 'info', title: '퍼지 분석 대기 중', sum: '퍼지 % 기록이 더 쌓이면 퍼지와 연료 보정의 관계를 계산합니다', ev: [], act: [] });
+  }
+
+  // 3) 갑작스러운 변화 — 단기 보정이 몇 초 만에 크게 튐, 저부하 장기 보정 급상승
+  { const evs = [];
+    for (const p of per) {
+      const R = p.W;
+      for (let i = 1; i + 20 < R.length; i++) {
+        const w = R.slice(i, i + 20), m = dMean(w.map(r => r.st));
+        if (Math.abs(R[i - 1].st) < 6 && Math.abs(R[i].st) >= 18 && Math.abs(m) >= 12) { evs.push(`${dTime(p.d)} 주행 ${Math.floor(R[i].t / 60)}분 ${Math.round(R[i].t % 60)}초: 단기 보정 ${dSgn(R[i - 1].st)} → ${dSgn(R[i].st)}% (${m > 0 ? '희박' : '농후'} 시작, 속도 ${R[i].v} km/h)`); break; }
+      }
+      const lo = R.filter(r => r.map <= 34);
+      if (lo.length > 20 && lo[0].lt < 8 && Math.max(...lo.map(r => r.lt)) >= 20) { const j = lo.find(r => r.lt >= 20); evs.push(`${dTime(p.d)} 주행 ${Math.floor(j.t / 60)}분째: 저부하 장기 보정 ${dSgn(lo[0].lt)} → ${dSgn(j.lt)}% (주행 중 희박 시작)`); }
+    }
+    if (evs.length) add({ sys: '연료', st: 'warn', title: `주행 중 갑자기 바뀐 순간 ${evs.length}회`, sum: '무언가가 갑자기 열리거나 빠진 패턴 — 붙었다 떨어지는 밸브, 벌어지는 호스 연결부', ev: evs.slice(-6), act: ['그 순간 속도·가감속 조건을 비교 (감속·정차 직전이면 진공이 가장 클 때)', '대시보드 진단 전문가 스킨으로 재현 시 바로 확인'] });
+  }
+
+  // 4) 냉각 — 고속 수온, 예열 시간, 과열
+  { const cruise = [], warm = [], hot = [];
+    for (const p of per) {
+      const R = p.R.filter(r => !isNaN(r.ect));
+      const c = R.filter(r => r.v >= 60 && r.t > 900).map(r => r.ect);
+      if (c.length >= 30) cruise.push({ d: p.d, med: dMedian(c), min: Math.min(...c) });
+      if (R.length && R[0].ect < 45) { const j = R.find(r => r.ect >= 80); warm.push({ d: p.d, start: R[0].ect, t: j ? j.t / 60 : null }); }
+      if (R.some(r => r.ect >= 110)) hot.push({ d: p.d, max: Math.max(...R.map(r => r.ect)) });
+    }
+    if (hot.length) add({ sys: '냉각', st: 'bad', title: '과열 기록', sum: `냉각수 110℃ 이상 ${hot.length}회`, ev: hot.map(h => `${dTime(h.d)}: 최고 ${h.max}℃`), act: ['냉각수 양·누수', '라디에이터 팬 작동', '워터 펌프·서모스탯'] });
+    else if (cruise.length) {
+      const lowN = cruise.filter(c => c.med < 87).length, avg = dMean(cruise.map(c => c.med));
+      const ev = cruise.slice(-5).map(c => `${dTime(c.d)}: 고속 수온 중간값 ${c.med}℃ (최저 ${c.min}℃)`).concat(warm.slice(-3).map(w => `${dTime(w.d)}: ${w.start}℃ → 80℃까지 ${w.t == null ? '도달 못 함' : w.t.toFixed(1) + '분'}`));
+      if (lowN >= 2 && lowN >= cruise.length / 2) add({ sys: '냉각', st: avg < 85 ? 'warn' : 'info', title: '고속에서 수온이 낮음 — 서모스탯 의심', sum: `고속 주행 ${cruise.length}번 중 ${lowN}번이 87℃ 아래 (평균 ${avg.toFixed(0)}℃). 정상은 90℃ 안팎 유지`, ev, act: ['서모스탯 점검·교체 (07K 차량: 하우징 일체형 07K 121 115 C)', '히터가 덜 뜨겁거나 연비가 떨어지는지 확인'] });
+      else add({ sys: '냉각', st: 'ok', title: '냉각 정상', sum: `고속 수온 평균 ${avg.toFixed(0)}℃`, ev, act: [] });
+    }
+  }
+
+  // 5) 공회전 안정성
+  { const idle = per.flatMap(p => p.W.filter(r => r.v === 0 && r.rpm < 1100)).map(r => r.rpm);
+    if (idle.length >= 60) {
+      const m = dMean(idle), s = dSd(idle), dips = idle.filter(x => x < 550).length;
+      let st = 'ok', title = '공회전 안정', act = [];
+      if (s > 45 || dips > 3) { st = 'warn'; title = '공회전이 흔들림'; act = ['점화 플러그·코일 (기통별 실화 확인)', '스로틀 바디 오염·공회전 학습', '흡기 누설']; }
+      else if (m > 950 || m < 580) { st = 'info'; title = `공회전 회전수 ${m > 950 ? '높음' : '낮음'}`; act = ['에어컨·전기 부하 여부 확인', '스로틀 기본 설정']; }
+      add({ sys: '공회전', st, title, sum: `평균 ${m.toFixed(0)} rpm, 흔들림 ±${s.toFixed(0)} rpm, 550 아래로 떨어짐 ${dips}회 (표본 ${idle.length})`, ev: [], act });
+    }
+  }
+
+  // 6) MAP 센서 — 키 ON(엔진 정지) 때 흡기압 = 대기압인지, 공회전 흡기압 범위
+  { const sess = Store.load();
+    let chk = null;
+    for (const s of sess) {
+      const lv = s.scan?.live || s.live?.values || s.live;
+      if (!Array.isArray(lv)) continue;
+      const g = name => { const x = lv.find(r => Array.isArray(r) && r.includes(name)); return x ? parseFloat(String(x[x.length - 1]).replace(/[^\d.-]/g, '')) : NaN; };
+      const rpm = g('엔진 RPM'), map = g('MAP 흡기압'), baro = g('대기압');
+      if (!isNaN(map) && !isNaN(baro)) { chk = { time: s.time, rpm, map, baro }; if (rpm === 0) break; }
+    }
+    const idleMap = per.flatMap(p => p.W.filter(r => r.v === 0 && r.rpm < 1000)).map(r => r.map).filter(x => !isNaN(x));
+    const ev = [];
+    if (chk) ev.push(`${fmtTime(chk.time).slice(0, -3)}: ${chk.rpm === 0 ? '엔진 정지' : '공회전'} MAP ${chk.map} kPa · 대기압 ${chk.baro} kPa`);
+    if (idleMap.length >= 30) ev.push(`주행 중 정차 공회전 흡기압 평균 ${dMean(idleMap).toFixed(0)} kPa (보통 28~40)`);
+    const p0106 = D.reads.some(r => [...r.conf, ...r.pend].includes('P0106'));
+    if (chk || idleMap.length >= 30 || p0106) {
+      let st = 'ok', title = 'MAP 센서 값 정상 범위', act = [];
+      if (chk && chk.rpm === 0 && Math.abs(chk.map - chk.baro) > 3) { st = 'bad'; title = 'MAP 센서 기준값 어긋남'; act = ['MAP 센서 교체 (순정·보쉬 권장)', '커넥터·배선']; }
+      else if (p0106) { st = 'warn'; title = 'P0106 반복 — MAP 값이 엔진 상태와 안 맞음'; act = ['흡기 누설(위 연료·퍼지 항목)이 있으면 먼저 해결', 'MAP 센서 커넥터를 뺐다 단단히 꽂기·핀 부식', '키 ON·시동 OFF로 MAP=대기압(±2) 확인 — 맞으면 센서보다 누설·배선']; }
+      if (chk && chk.rpm !== 0) ev.push('엔진 정지 상태의 비교 값이 없습니다 — 시동 걸지 말고 키 ON에서 건강 검진을 한 번 해 주세요');
+      add({ sys: '흡기·MAP', st, title, sum: p0106 ? '고장코드 P0106 기록 있음' : '키 ON 시 흡기압과 대기압, 공회전 흡기압 비교', ev, act });
+    }
+  }
+
+  // 7) 변속 — 감속 중 저단 변속 때 페달 재진입 (자동변속기 충격 후보)
+  { const rows = [];
+    for (const p of per) {
+      const R = p.R.filter(r => r.v >= 0 && r.rpm > 0);
+      const gear = r => { if (r.v < 6) return 0; const q = r.rpm / r.v, g = GEAR_R.find(([, lo, hi]) => q >= lo && q <= hi); return g ? g[0] : -1; };
+      let lastI = -1, n = 0;
+      for (let i = 0; i < R.length; i++) {
+        const g = gear(R[i]); if (g <= 0) continue;
+        if (lastI >= 0) { const g0 = gear(R[lastI]); if (g < g0 && R[i].v >= 15 && R[i].v <= 32 && R[i].tps - R[lastI].tps >= 1.5 && R[i].rpm - R[lastI].rpm >= 350) n++; }
+        lastI = i;
+      }
+      if (p.min >= 5) rows.push({ d: p.d, n, rate: n / (p.min / 60) });
+    }
+    if (rows.length) {
+      const rate = dMean(rows.map(r => r.rate)), marks = D.drives.reduce((s, d) => s + (d.marks?.length || 0), 0);
+      add({ sys: '변속기', st: rate >= 8 ? 'warn' : 'info', title: `감속 중 저단 변속 + 페달 재진입 시간당 ${rate.toFixed(1)}회`, sum: '시속 15~32km에서 단을 내리는 순간 페달을 다시 밟아 회전수가 튄 횟수 — 정체 구간 "덜컹" 충격이 나기 쉬운 순간 (6단 자동 기준 추정)', ev: rows.slice(-5).map(r => `${dTime(r.d)}: ${r.n}회 (시간당 ${r.rate.toFixed(1)})`).concat(marks ? [`증상 표시 누적 ${marks}회`] : []), act: ['서행 중 페달을 뗐다 다시 살짝 밟는 동작 줄이기', '엔진 고장(퍼지·P0106) 해결 후 변속기 학습값 초기화(VCDS)', '그래도 남으면 ATF 레벨·마운트·밸브바디'] });
+    }
+  }
+
+  // 8) 고장코드 재발 — 지운 뒤 다시 뜨기까지
+  { const log = LS.get(DTC_LOG_KEY, []), ev = [];
+    const clears = log.filter(e => e.src === 'clear');
+    for (const c of clears.slice(-4)) {
+      const after = log.filter(e => e.time > c.time && e.src !== 'clear');
+      const codes = [...new Set([...(c.conf || []), ...(c.pend || [])])];
+      for (const code of codes) {
+        const back = after.find(e => [...(e.conf || []), ...(e.pend || [])].includes(code));
+        const driveMin = D.drives.filter(d => d.start > c.time && (!back || d.start <= back.time)).reduce((s, d) => s + (d.rows.length ? +d.rows.at(-1)[0] / 60 : 0), 0);
+        ev.push(`${fmtTime(c.time).slice(0, -3)} 삭제한 ${code}: ${back ? `${fmtTime(back.time).slice(0, -3)} 재발 (그 사이 기록된 주행 약 ${driveMin.toFixed(0)}분)` : '아직 재발 없음'}`);
+      }
+    }
+    if (ev.length) { const re = ev.filter(e => e.includes('재발 (')).length;
+      add({ sys: '고장코드', st: re ? 'warn' : 'ok', title: re ? `지운 코드 ${re}개가 다시 뜸` : '지운 코드 재발 없음', sum: re ? '원인이 그대로 남아 있다는 뜻 — 수리 전까지는 지우지 않는 편이 진단에 유리' : '', ev, act: re ? ['재발 코드의 원인 후보는 아래 고장코드 분석 참고'] : [] }); }
+  }
+
+  // 9) 촉매·산소 센서 (모드 06 자체 점검 결과)
+  { const sc = [...Store.load()].find(s => s.scan?.tests?.length)?.scan;
+    if (sc) {
+      const fail = sc.tests.filter(t => t.pass === false), mis = sc.tests.filter(t => /^실화/.test(t.name) && Number(t.val) > 0);
+      const names = [...new Set(sc.tests.map(t => t.name))];
+      const misMax = Math.max(0, ...mis.map(t => Number(t.val)));
+      add({ sys: '배기·촉매', st: fail.length ? 'bad' : misMax >= 5 ? 'warn' : mis.length ? 'info' : 'ok', title: fail.length ? `자체 점검 불합격 ${fail.length}개` : mis.length ? `자체 점검 통과 · 실화 기록 ${mis.map(t => t.name.replace('실화 ', '')).join(', ')}` : '자체 점검(모드 06) 모두 통과', sum: `${fmtTime(sc.time).slice(0, -3)} 전체 스캔 · 항목 ${names.join(', ')}`, ev: fail.map(t => `${t.name} (시험 ${t.tid}): 값 ${t.val}, 기준 ${t.min}~${t.max}`).concat(mis.map(t => `${t.name}: 실화 ${t.val}회 (${t.misfire || '최근'})`)), act: fail.length ? ['불합격 항목의 센서·부품 점검'] : [] });
+    }
+  }
+
+  // 10) 충전·배터리 (건강 검진)
+  { const hs = D.hist.filter(h => typeof h.volt === 'number');
+    if (hs.length) {
+      const run = hs.filter(h => h.running).map(h => h.volt), off = hs.filter(h => !h.running).map(h => h.volt);
+      let st = 'ok', title = '충전 정상', act = [];
+      if (run.length && (Math.min(...run) < 13.2 || Math.max(...run) > 15.2)) { st = 'warn'; title = '시동 중 충전 전압 이상'; act = ['발전기·레귤레이터 점검']; }
+      if (off.length && Math.min(...off) < 12.2) { st = st === 'ok' ? 'warn' : st; title = '시동 전 배터리 전압 낮음'; act.push('배터리 CCA 측정·충전 상태 점검'); }
+      add({ sys: '전기', st, title, sum: `시동 중 ${run.length ? run.map(v => v.toFixed(1)).slice(-3).join(', ') + ' V' : '-'} · 시동 전 ${off.length ? off.map(v => v.toFixed(1)).slice(-3).join(', ') + ' V' : '기록 없음'}`, ev: [], act });
+    }
+  }
+  const order = { bad: 0, warn: 1, info: 2, ok: 3 };
+  return out.sort((a, b) => order[a.st] - order[b.st]);
+}
+function renderSysDiag() {
+  let S = [];
+  try { S = sysDiag(anaCollect()); } catch (e) { log('자동 진단 오류: ' + e.message); }
+  const col = { bad: 'var(--bad)', warn: 'var(--warn)', info: 'var(--info)', ok: 'var(--ok)' }, lab = { bad: '이상', warn: '주의', info: '참고', ok: '정상' };
+  const cnt = k => S.filter(x => x.st === k).length;
+  $('sysBox').innerHTML = S.length ? `<div class="card" style="margin-bottom:12px"><h2><svg><use href="#i-list"/></svg>시스템별 자동 진단<span class="act hint" style="font-weight:400;font-size:12px">이상 ${cnt('bad')} · 주의 ${cnt('warn')} · 정상 ${cnt('ok')}</span></h2>
+    ${S.map(x => `<details class="prob" style="margin:8px 0 0" ${x.st === 'bad' || x.st === 'warn' ? 'open' : ''}><summary><span class="pdot" style="background:${col[x.st]}"></span><div><b>${x.sys} · ${x.title}</b><span style="color:${col[x.st]}">${lab[x.st]}</span></div></summary>
+      ${x.sum ? `<div class="hint" style="color:var(--text)">${x.sum}</div>` : ''}
+      ${x.ev.length ? `<div class="psec">근거</div><ul class="pl">${x.ev.map(e => `<li>${e}</li>`).join('')}</ul>` : ''}
+      ${x.act.length ? `<div class="psec">할 일</div><ol class="pl">${x.act.map(a => `<li>${a}</li>`).join('')}</ol>` : ''}</details>`).join('')}</div>` : '';
+  return S;
+}
 function renderAna() {
   const R = analyze(), box = $('anaBox');
+  R.SYS = renderSysDiag();
   // 증상 기반 원인 후보
   const SR = R.SR;
   $('symRes').innerHTML = SR ? `<div class="prob" style="border:1px solid rgba(249,115,22,.4)"><b style="font-size:15px">증상 기반 원인 후보</b>
@@ -4050,6 +4241,7 @@ function renderAna() {
 }
 function anaText(R) {
   const L = ['[고장 분석]', `${fmtTime(new Date().toISOString())} · ${Car.load().name || ''}`, ''];
+  if (R.SYS?.length) { L.push('■ 시스템별 자동 진단'); for (const x of R.SYS) { L.push(`[${({ bad: '이상', warn: '주의', info: '참고', ok: '정상' })[x.st]}] ${x.sys} · ${x.title}${x.sum ? ' — ' + x.sum : ''}`); x.ev.forEach(e => L.push('  - ' + e)); if (x.act.length) L.push('  → ' + x.act.join(' / ')); } L.push(''); }
   for (const p of R.P) {
     L.push(`■ ${p.code} ${p.k.title} — ${p.stTxt}`);
     L.push('원인 후보: ' + p.causes.map(c => `${c.n} ${c.p}%`).join(' / '));
