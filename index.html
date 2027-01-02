@@ -765,6 +765,12 @@
 
 <!-- 진단 -->
 <div class="page" data-page="diag">
+  <div class="card" id="battCard">
+    <h2><svg><use href="#i-battery"/></svg>배터리 상태</h2>
+    <div id="battNow" class="hint" style="margin-bottom:8px">따로 시험할 필요 없이 평소처럼 쓰면 저절로 잽니다. <b>키 ON에서 앱을 연결</b>하면 시동 전 전압을 남기고, 연결된 채로 <b>평소처럼 시동을 걸면</b> 그 순간 전압이 얼마나 떨어지는지도 기록합니다. 시동이 걸려 있으면 충전 전압을 봅니다.</div>
+    <div id="battLive" hidden style="text-align:center;margin:6px 0 10px"><div id="battV" style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums">- V</div><div id="battMsg" class="hint"></div><svg id="battSpark" viewBox="0 0 300 70" style="width:100%;height:70px;margin-top:6px"></svg></div>
+    <div id="battHist" style="margin-top:10px"></div>
+  </div>
   <div class="card">
     <h2><svg><use href="#i-list"/></svg>전체 정보 스캔</h2>
     <div class="empty" id="scanEmpty" style="padding:6px 4px 12px">차가 표준으로 알려 주는 정보를 한 번에 모두 읽습니다.<br>ECU별 고장코드 · 고장 순간 기록(프리즈 프레임) · 기통별 실화 횟수<br>ECU 자체 검사 결과 · 소프트웨어 번호 · 자체 점검 실행 횟수 · 실시간 값 전부</div>
@@ -1525,6 +1531,7 @@ async function doConnect(dev) {
     $('connName').textContent = elm.device.name || 'ELM327';
     $('connSub').textContent = `연결됨 · 배터리 ${String(volt).replace(/[^\d.]/g, '') || '-'}V · ${isCan ? 'CAN' : dpn}`;
     setBat(volt);
+    battAutoRest(volt);
     if (elm instanceof SimElm) { $('chipConn').className = 'chip sim'; $('st').textContent = '가상 차량'; toast('가상 차량에 연결했습니다 (테스트용)'); }
     else { BT.save(elm.device); toast(`${elm.device.name || '어댑터'}에 연결했습니다`); }
     renderBtHint();
@@ -3174,7 +3181,7 @@ $('btnScan').onclick = async () => {
 
 // ---------- 웹 저장소(GitHub 비공개 저장소) 업로드 ----------
 // 기록·차량 정보·통신 기록·오류를 올려 두면 나중에 분석해 앱을 개선할 수 있다
-const APP_VER = '2027-01-01';
+const APP_VER = '2027-01-02b';
 const UP = {
   KEY: 'obd_upload_v1', DONE: 'obd_upload_done_v1', busy: false, timer: null, pageStart: new Date(),
   cfg() { const c = LS.get(this.KEY, { repo: '', token: '', auto: true, last: null }); if (!c.repo) c.repo = 'danielsanam-ai/odb-logs'; return c; },
@@ -3250,7 +3257,7 @@ async function uploadAll(manual = false) {
       if (await upFile(`sessions/${d}/${t}-${s.id}.json`, JSON.stringify({ ...meta, session: s }, null, 1), `기록 ${d} ${t}`) === 'ok') n++;
     }
     // 2) 차량 상태 (차량 정보·정비 이력·정비 일정·검진 기록·즐겨찾기)
-    const state = { ...meta, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
+    const state = { ...meta, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), batt: LS.get(BATT_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
     if (await upFile('state/car.json', JSON.stringify(state, null, 1), '차량 상태') === 'ok') n++;
     // 3) 통신 기록·오류 (앱을 연 때마다 파일 하나)
     const [d, t] = dstr(UP.pageStart);
@@ -3292,7 +3299,7 @@ function backupData() {
     app: APP_VER, exported: new Date().toISOString(), ua: navigator.userAgent,
     car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []),
     symptoms: LS.get(SYM_KEY, {}), accel: LS.get('obd_accel_v1', []), favorites: Fav.get(), dashboard: LS.get('obd_dash_v1', null),
-    adapter: BT.load()?.name || null, fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), sessions: Store.load(), commLog: $('log').textContent,
+    adapter: BT.load()?.name || null, fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), batt: LS.get(BATT_KEY, []), sessions: Store.load(), commLog: $('log').textContent,
   };
 }
 $('btnBackup').onclick = async () => {
@@ -3381,7 +3388,7 @@ const Cloud = {
         if (ie) throw new Error('기록 목록 저장: ' + ie.message);
         done[path] = h; LS.set(this.DONE, done); n++;
       }
-      const state = { app: APP_VER, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
+      const state = { app: APP_VER, car: Car.load(), service: LS.get(SVC_KEY, []), maint: LS.get(MAINT_KEY, {}), health: LS.get(HEALTH_KEY, []), fuel: LS.get(FUEL_KEY, []), dtcLog: LS.get(DTC_LOG_KEY, []), batt: LS.get(BATT_KEY, []), symptoms: LS.get(SYM_KEY, {}), favorites: Fav.get(), adapter: BT.load()?.name || null };
       const st = JSON.stringify(state), sh = hashOf(st);
       if (done.__state !== sh) {
         const { error } = await this.sb.from('car_state').upsert({ user_id: uid, data: state, updated_at: new Date().toISOString() });
@@ -3405,7 +3412,7 @@ const Cloud = {
       if (st?.data) {
         const d = st.data;
         if (d.car) Car.save(d.car);
-        [[SVC_KEY, d.service], [MAINT_KEY, d.maint], [HEALTH_KEY, d.health], [FUEL_KEY, d.fuel], [DTC_LOG_KEY, d.dtcLog], [SYM_KEY, d.symptoms]].forEach(([k, v]) => { if (v) LS.set(k, v); });
+        [[SVC_KEY, d.service], [MAINT_KEY, d.maint], [HEALTH_KEY, d.health], [FUEL_KEY, d.fuel], [DTC_LOG_KEY, d.dtcLog], [BATT_KEY, d.batt], [SYM_KEY, d.symptoms]].forEach(([k, v]) => { if (v) LS.set(k, v); });
       }
       const { data: idx } = await this.sb.from('sessions_index').select('id,path').eq('user_id', this.user.id).order('time', { ascending: false }).limit(60);
       const have = new Set(Store.load().map(s => String(s.id))), add = [];
@@ -3744,6 +3751,99 @@ function shiftLight(rpm) {
   box.classList.toggle('flash', r >= RPM_RED);
 }
 applySkin();
+// ───────── 배터리 · 시동 시험: 시동 전 전압, 크랭킹 최저 전압, 충전 전압 ─────────
+const BATT_KEY = 'obd_batt_v1';
+const battV = s => { const n = parseFloat(String(s).replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; };
+// 쉬고 있는 배터리 전압 → 충전 상태(%) 추정 (12.65V=100%, 11.9V=0%, 사이는 직선)
+function battSoc(v) { const T = [[11.9, 0], [12.06, 25], [12.24, 50], [12.45, 75], [12.65, 100]]; if (v <= T[0][0]) return 0; if (v >= 12.65) return 100; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, pa] = T[i - 1], [b, pb] = T[i]; return Math.round(pa + (v - a) / (b - a) * (pb - pa)); } return 100; }
+function battJudge(r) {
+  const out = [];
+  let lvl = 0; // 0 좋음 1 주의 2 나쁨
+  if (r.rest != null) {
+    const soc = '약 ' + battSoc(r.rest) + '%';
+    out.push(`시동 전 ${r.rest.toFixed(2)} V (충전 상태 ${soc}${r.keyOn ? ', 키 ON 전기 부하로 0.1~0.3 V 낮게 나올 수 있음' : ''})`);
+    if (r.rest < 12.0) lvl = 2; else if (r.rest < 12.3) lvl = Math.max(lvl, 1);
+  }
+  if (r.min != null) {
+    out.push(`시동 순간 최저 ${r.min.toFixed(2)} V${r.crankS ? ` · 크랭킹 ${r.crankS.toFixed(1)}초` : ''}`);
+    if (r.min < 9.6) lvl = 2; else if (r.min < 10.2) lvl = Math.max(lvl, 1);
+  }
+  if (r.charge != null) {
+    out.push(`시동 후 충전 ${r.charge.toFixed(2)} V`);
+    if (r.charge < 13.3 || r.charge > 15.0) lvl = Math.max(lvl, 1);
+  }
+  const title = lvl === 2 ? (r.min != null && r.min < 9.6 ? '배터리 힘 부족 — 교체 권장' : '배터리 방전 상태 — 충전·점검 필요') : lvl === 1 ? '주의 — 추운 날 시동이 힘들 수 있음' : '양호';
+  return { lvl, title, lines: out };
+}
+function renderBatt() {
+  const L = LS.get(BATT_KEY, []);
+  const lastRest = [...L].reverse().find(r => r.rest != null), lastRun = [...L].reverse().find(r => r.charge != null);
+  if (lastRest || lastRun) {
+    const soc = lastRest ? battSoc(lastRest.rest) : null, c = soc == null ? 'var(--muted)' : soc >= 70 ? 'var(--ok)' : soc >= 45 ? 'var(--warn)' : 'var(--bad)';
+    const chOk = lastRun ? lastRun.charge >= 13.3 && lastRun.charge <= 15 : null;
+    $('battNow').innerHTML = `<div style="display:flex;align-items:center;gap:14px">
+      <div style="width:64px;height:30px;border:3px solid ${c};border-radius:6px;position:relative;flex:none"><div style="position:absolute;left:2px;top:2px;bottom:2px;width:calc(${soc ?? 0}% - 4px);background:${c};border-radius:2px"></div><div style="position:absolute;right:-8px;top:8px;width:5px;height:9px;background:${c};border-radius:0 2px 2px 0"></div></div>
+      <div><div style="font-size:24px;font-weight:800;color:${c}">${soc == null ? '-' : '충전 약 ' + soc + '%'}</div>
+      <div class="hint">${lastRest ? `시동 전 ${lastRest.rest.toFixed(2)} V · ${fmtTime(lastRest.time).slice(0, -3)}` : '시동 전 전압 기록 없음'}${lastRun ? `<br>발전기 충전 ${lastRun.charge.toFixed(1)} V ${chOk ? '(정상)' : '(확인 필요)'}` : ''}</div></div></div>
+      <div class="hint" style="margin-top:8px">키 ON 상태(시동 전)에서 연결할 때마다 저절로 갱신됩니다. 전기 부하 때문에 실제보다 조금 낮게 나올 수 있습니다. 연결된 채 평소처럼 시동을 걸면 시동 순간 전압도 기록합니다.</div>`;
+  }
+  const col = ['var(--ok)', 'var(--warn)', 'var(--bad)'];
+  const tests = L.filter(r => r.min != null);
+  let trend = '';
+  if (tests.length >= 3) {
+    const a = tests.slice(-3).map(r => r.min), d = a[2] - a[0];
+    if (d <= -0.3) trend = `<div class="hint" style="color:var(--warn);margin-top:6px">최근 시동 최저 전압이 ${a.map(x => x.toFixed(1)).join(' → ')} V로 내려가는 중 — 배터리가 약해지고 있습니다</div>`;
+  }
+  $('battHist').innerHTML = L.length ? L.slice(-8).reverse().map(r => { const j = battJudge(r); return `<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span class="pdot" style="background:${col[j.lvl]};margin-top:5px"></span><div style="flex:1"><b style="font-size:13.5px">${fmtTime(r.time).slice(0, -3)} · ${r.src === 'start' ? '시동 순간' : r.src === 'run' ? '시동 중' : '시동 전'} · ${j.title}</b>${r.ect != null ? `<span class="hint"> · 냉각수 ${r.ect}℃</span>` : ''}<div class="hint">${j.lines.join('<br>')}</div></div></div>`; }).join('') + trend
+    : '<div class="hint">아직 측정 기록이 없습니다.</div>';
+}
+function battSpark(arr) {
+  if (arr.length < 2) { $('battSpark').innerHTML = ''; return; }
+  const lo = Math.min(8, ...arr.map(p => p.v)), hi = Math.max(15, ...arr.map(p => p.v)), t0 = arr[0].t, t1 = Math.max(arr.at(-1).t, t0 + 1);
+  const X = t => ((t - t0) / (t1 - t0) * 296 + 2).toFixed(1), Y = v => (68 - (v - lo) / (hi - lo) * 64).toFixed(1);
+  const ref = [[9.6, '#ef4444'], [12.4, '#64748b']].map(([v, c]) => `<line x1="0" x2="300" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="3 4" stroke-width="1"/><text x="298" y="${+Y(v) - 2}" fill="${c}" font-size="9" text-anchor="end">${v}V</text>`).join('');
+  $('battSpark').innerHTML = ref + `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${arr.map(p => X(p.t) + ',' + Y(p.v)).join(' ')}"/>`;
+}
+// 평소 시동을 자동으로 잡기: 키 ON으로 연결돼 있고 시동이 꺼져 있으면, 3분 동안 전압을 조용히 지켜봄
+let battWatch = 0;
+async function battWatchStart(rest) {
+  const tok = ++battWatch, pts = [], t0 = performance.now(), now = () => (performance.now() - t0) / 1000;
+  let min = null, crankStart = null, crankEnd = null, charge = null;
+  $('battLive').hidden = false; $('battMsg').textContent = '시동을 기다리는 중 — 평소처럼 시동을 거시면 자동으로 기록합니다';
+  while (tok === battWatch && isConnected && now() < 180) {
+    if (Dash.on || document.visibilityState !== "visible") { await sleep(500); continue; } // 대시보드 중이거나 화면이 꺼지면 쉼
+    let v = null; try { v = battV(await elm.send('ATRV', 1200)); } catch (e) {}
+    if (v == null) { await sleep(200); continue; }
+    pts.push({ t: now(), v }); $('battV').textContent = v.toFixed(2) + ' V'; if (pts.length % 3 === 0) battSpark(pts.slice(-150));
+    if (v < rest - 0.8) { if (crankStart == null) crankStart = now(); min = min == null ? v : Math.min(min, v); }
+    if (crankStart != null && crankEnd == null && v > rest + 0.5) { crankEnd = now(); $('battMsg').textContent = '시동됨 — 충전 전압 확인 중…'; }
+    if (crankEnd != null && now() - crankEnd > 3) { charge = v; break; }
+    await sleep(crankStart != null ? 0 : 250);
+  }
+  if (tok !== battWatch) return;
+  battSpark(pts.slice(-150));
+  if (min == null) { $('battLive').hidden = true; return; }
+  let ect = null;
+  try { const d = OBD.pid(await elm.send('0105', 1500), '05'); if (d && d.length) ect = d[0] - 40; } catch (e) {}
+  const rec = { time: new Date().toISOString(), src: 'start', rest, keyOn: true, min, crankS: crankEnd && crankStart ? crankEnd - crankStart : null, charge, ect };
+  const L = LS.get(BATT_KEY, []); L.push(rec); LS.set(BATT_KEY, L.slice(-100));
+  const j = battJudge(rec);
+  $('battMsg').innerHTML = `<b style="color:${['var(--ok)', 'var(--warn)', 'var(--bad)'][j.lvl]};font-size:15px">${j.title}</b><br>${j.lines.join('<br>')}`;
+  log(`배터리(시동 자동 기록): 시동 전 ${rest.toFixed(2)} V · 최저 ${min.toFixed(2)} V · 충전 ${charge?.toFixed(2) ?? '-'} V → ${j.title}`);
+  if (j.lvl) toast('시동 순간 배터리 전압이 낮았습니다 — 진단 → 배터리 상태를 확인하세요', 5000);
+  renderBatt();
+}
+// 연결할 때 시동이 꺼져 있으면(키 ON) 시동 전 전압을 자동으로 남김
+async function battAutoRest(voltStr) {
+  const v = battV(voltStr); if (!v || elm instanceof SimElm) return;
+  const showSoc = () => { $('connSub').textContent = `연결됨 · 배터리 ${v.toFixed(1)}V (충전 약 ${battSoc(v)}%) · 시동 전`; };
+  try {
+    const d = OBD.pid(await elm.send('010C', 1500), '0C'), rpm = d && d.length >= 2 ? (d[0] * 256 + d[1]) / 4 : null;
+    if (rpm === 0 || (rpm == null && v < 13)) { const L = LS.get(BATT_KEY, []); L.push({ time: new Date().toISOString(), src: 'auto', rest: v, keyOn: true }); LS.set(BATT_KEY, L.slice(-100)); renderBatt(); showSoc(); if (v < 12.2) toast(`배터리 전압이 낮습니다 (${v.toFixed(1)} V) — 시동이 힘들 수 있어요`, 5000); battWatchStart(v); }
+    else if (rpm > 400 && v >= 12) { const L = LS.get(BATT_KEY, []); L.push({ time: new Date().toISOString(), src: 'run', charge: v }); LS.set(BATT_KEY, L.slice(-100)); renderBatt(); }
+  } catch (e) {}
+}
+renderBatt();
 // 연비 추정 (MAF 센서가 없는 차: 흡기압·RPM·흡기 온도로 공기량 계산)
 function engineLiters() {
   const c = Car.load(), m = `${c.engine || ''} ${c.sub || ''} ${c.name || ''}`.match(/(\d\.\d)/);
@@ -4186,6 +4286,12 @@ function sysDiag(D) {
   }
 
   // 10) 충전·배터리 (건강 검진)
+  { const BL = LS.get(BATT_KEY, []), starts = BL.filter(r => r.min != null), rests = BL.filter(r => r.rest != null);
+    if (starts.length || rests.length) {
+      const j = starts.length ? battJudge(starts.at(-1)) : battJudge(rests.at(-1));
+      add({ sys: '배터리', st: ['ok', 'warn', 'bad'][j.lvl], title: j.title, sum: `시동 순간 기록 ${starts.length}회 · 시동 전 전압 기록 ${rests.length}회`, ev: [...j.lines, ...rests.slice(-5).map(r => `${fmtTime(r.time).slice(0, -3)} 시동 전 ${r.rest.toFixed(2)} V`)], act: j.lvl ? ['배터리 가게·정비소에서 부하 시험(CCA 측정) — 보통 무료', '배터리 제조일 확인 (4~5년 넘으면 교체 시기)', '단자 부식·헐거움 확인'] : [] });
+    }
+  }
   { const hs = D.hist.filter(h => typeof h.volt === 'number');
     if (hs.length) {
       const run = hs.filter(h => h.running).map(h => h.volt), off = hs.filter(h => !h.running).map(h => h.volt);
